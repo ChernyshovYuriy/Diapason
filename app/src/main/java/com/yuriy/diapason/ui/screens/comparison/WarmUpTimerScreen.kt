@@ -34,8 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yuriy.diapason.comparison.WarmUpPlan
 import com.yuriy.diapason.R
+import com.yuriy.diapason.comparison.WarmUpPlan
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)

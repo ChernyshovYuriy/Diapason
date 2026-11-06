@@ -1,5 +1,6 @@
 package com.yuriy.diapason.analyzer
 
+import com.yuriy.diapason.analyzer.RecordingGate.MAX_ESTIMATE_SECONDS
 import kotlin.math.ceil
 
 /**

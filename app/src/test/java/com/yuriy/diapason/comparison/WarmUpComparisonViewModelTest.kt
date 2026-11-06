@@ -70,24 +70,13 @@ class WarmUpComparisonViewModelTest {
     }
 
     @Test
-    fun `stopBaseline and stopRetest without a prior start are no-ops and do not crash`() = runTest {
-        // Mirrors VoiceAnalyzer.stop()'s own "not running" guard at the ViewModel
-        // layer, which was tested directly for VoiceAnalyzer itself but never at
-        // this layer — found during a second, separate adversarial audit pass.
-        viewModel.stopBaseline()
+    fun `next step without a prior start is a no-op and does not crash`() = runTest {
+        viewModel.nextRangeTestStep(4f)
         assertTrue(
-            "stopBaseline() with nothing running must leave the stage at Intro",
-            viewModel.stage.value is ComparisonStage.Intro
-        )
-
-        viewModel.stopRetest()
-        assertTrue(
-            "stopRetest() with nothing running must leave the stage at Intro",
-            viewModel.stage.value is ComparisonStage.Intro
+            "next step with nothing running must leave the stage at Intro",
+            viewModel.stage.value is ComparisonStage.Intro,
         )
     }
-
-    // ── resetToIntro ──────────────────────────────────────────────────────────
 
     @Test
     fun `resetToIntro from Intro stays at Intro`() = runTest {
@@ -310,51 +299,74 @@ class WarmUpComparisonViewModelTest {
         assertEquals(ComparisonStage.Retest(isRecording = false), viewModel.stage.value)
     }
 
-    // ── Early Stop below the sample gate ──────────────────────────────────────
+    // ── Next step replaces Stop ───────────────────────────────────────────────
 
     @Test
-    fun `first stopBaseline below the gate keeps recording and prompts`() = runTest {
+    fun `next step during the baseline starts the following exercise`() = runTest {
         viewModel.startBaseline()
-        forceStage(ComparisonStage.Baseline(sampleCount = 5))
+        viewModel.onRangeTestTick(4f)
+        assertTrue((viewModel.stage.value as ComparisonStage.Baseline).canAdvance)
 
-        viewModel.stopBaseline()
+        viewModel.nextRangeTestStep(4f)
 
-        val stage = viewModel.stage.value
-        assertTrue("Expected Baseline but got $stage", stage is ComparisonStage.Baseline)
-        assertTrue((stage as ComparisonStage.Baseline).earlyStopPrompted)
+        val stage = viewModel.stage.value as ComparisonStage.Baseline
+        assertEquals(RangeTest.Step.Song, stage.rangeTestStep)
+        assertEquals(false, stage.canAdvance)
     }
 
     @Test
-    fun `second stopBaseline below the gate finishes as insufficient`() = runTest {
-        viewModel.startBaseline()
-        forceStage(ComparisonStage.Baseline(sampleCount = 5))
-        viewModel.stopBaseline()
-
-        viewModel.stopBaseline()
-
-        assertTrue(viewModel.stage.value is ComparisonStage.BaselineInsufficient)
-    }
-
-    @Test
-    fun `first stopRetest below the gate keeps recording and prompts`() = runTest {
+    fun `next step during the retest starts the following exercise`() = runTest {
         viewModel.startRetest()
-        forceStage(ComparisonStage.Retest(sampleCount = 5, isRecording = true))
 
-        viewModel.stopRetest()
+        viewModel.nextRangeTestStep(4f)
 
         val stage = viewModel.stage.value as ComparisonStage.Retest
-        assertTrue(stage.earlyStopPrompted)
+        assertEquals(RangeTest.Step.Song, stage.rangeTestStep)
         assertTrue(stage.isRecording)
     }
 
     @Test
-    fun `reaching the gate after a baseline prompt finishes without a second Stop`() = runTest {
+    fun `next step is unavailable at the start of the baseline`() = runTest {
         viewModel.startBaseline()
-        forceStage(ComparisonStage.Baseline(sampleCount = RecordingGate.MIN_SAMPLES - 1, earlyStopPrompted = true))
+
+        viewModel.nextRangeTestStep(0.5f)
+
+        assertEquals(RangeTest.Step.ComfortableNote, (viewModel.stage.value as ComparisonStage.Baseline).rangeTestStep)
+    }
+
+    @Test
+    fun `finish below the gate keeps the baseline recording`() = runTest {
+        viewModel.startBaseline()
+        viewModel.nextRangeTestStep(4f)
+        viewModel.nextRangeTestStep(8f)
+        viewModel.nextRangeTestStep(12f)
+
+        viewModel.nextRangeTestStep(16f)
+
+        assertEquals(RangeTest.STEPS.last(), (viewModel.stage.value as ComparisonStage.Baseline).rangeTestStep)
+    }
+
+    @Test
+    fun `finish at the gate ends the baseline`() = runTest {
+        viewModel.startBaseline()
+        viewModel.nextRangeTestStep(4f)
+        viewModel.nextRangeTestStep(8f)
+        viewModel.nextRangeTestStep(12f)
+        forceStage((viewModel.stage.value as ComparisonStage.Baseline).copy(sampleCount = RecordingGate.MIN_SAMPLES))
+
+        viewModel.nextRangeTestStep(16f)
+
+        // The real analyzer heard nothing, so it ends insufficient — but it did end.
+        assertTrue(viewModel.stage.value is ComparisonStage.BaselineInsufficient)
+    }
+
+    @Test
+    fun `pitch frames count samples during the baseline`() = runTest {
+        viewModel.startBaseline()
 
         analyzerPitchCallback().invoke(440f, "A4")
 
-        assertTrue(viewModel.stage.value is ComparisonStage.BaselineInsufficient)
+        assertEquals(1, (viewModel.stage.value as ComparisonStage.Baseline).sampleCount)
     }
 
     // ── ComparisonStage.Done invariant ────────────────────────────────────────

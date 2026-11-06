@@ -3,8 +3,10 @@ package com.yuriy.diapason.analytics
 import android.content.Context
 import android.os.Bundle
 import com.google.firebase.analytics.FirebaseAnalytics
+import com.yuriy.diapason.analytics.AppAnalytics.analytics
 import com.yuriy.diapason.analyzer.FachClassifier
 import com.yuriy.diapason.analyzer.FachMatch
+import com.yuriy.diapason.analyzer.RangeTest
 import com.yuriy.diapason.analyzer.VoiceGroup
 import com.yuriy.diapason.analyzer.VoiceProfile
 import com.yuriy.diapason.logging.AppLogger
@@ -97,6 +99,8 @@ object AppAnalytics {
         voiceGroup: VoiceGroup?,
         /** The Results screen's voice-type reading: "soprano", or "soprano|mezzo_soprano" for "between". */
         readingKey: String? = null,
+        /** Range-test steps ended early with Next step; null outside the range test. */
+        stepsCutShort: Int? = null,
     ) {
         val top = matches.getOrNull(0)
         val runnerUp = matches.getOrNull(1)
@@ -107,6 +111,7 @@ object AppAnalytics {
             str(PARAM_TOP_FACH_KEY, topFachKey ?: VALUE_UNKNOWN)
             str(PARAM_VOICE_GROUP, voiceGroupValue(voiceGroup))
             readingKey?.let { str(PARAM_READING, it) }
+            stepsCutShort?.let { long(PARAM_STEPS_CUT_SHORT, it.toLong()) }
             long(PARAM_SCORE, (top?.score ?: 0).toLong())
             long(PARAM_MAX_SCORE, (top?.maxScore ?: 0).toLong())
             if (top != null && runnerUp != null) {
@@ -120,11 +125,12 @@ object AppAnalytics {
         }
     }
 
-    fun analysisInsufficient(flow: Flow, sampleCount: Int, durationSeconds: Float) {
+    fun analysisInsufficient(flow: Flow, sampleCount: Int, durationSeconds: Float, step: RangeTest.Step? = null) {
         logEvent(EVENT_ANALYSIS_INSUFFICIENT) {
             str(PARAM_FLOW, flow.value)
             long(PARAM_SAMPLE_COUNT, sampleCount.toLong())
             long(PARAM_DURATION_SECONDS, durationSeconds.toLong())
+            step?.let { str(PARAM_STEP, stepValue(it)) }
         }
     }
 
@@ -156,12 +162,37 @@ object AppAnalytics {
         }
     }
 
-    fun analysisAbandoned(flow: Flow, sampleCount: Int, durationSeconds: Float) {
+    /** [cancelled]: the singer chose to end the test, rather than leaving the screen. */
+    fun analysisAbandoned(
+        flow: Flow,
+        sampleCount: Int,
+        durationSeconds: Float,
+        step: RangeTest.Step? = null,
+        cancelled: Boolean = false,
+    ) {
         logEvent(EVENT_ANALYSIS_ABANDONED) {
             str(PARAM_FLOW, flow.value)
             long(PARAM_SAMPLE_COUNT, sampleCount.toLong())
             long(PARAM_DURATION_SECONDS, durationSeconds.toLong())
+            step?.let { str(PARAM_STEP, stepValue(it)) }
+            long(PARAM_CANCELLED, if (cancelled) 1L else 0L)
         }
+    }
+
+    /** Next step (or Finish, on the last step) ended [step] early. */
+    fun rangeTestNextStep(flow: Flow, step: RangeTest.Step, secondsIntoStep: Int) {
+        logEvent(EVENT_RANGE_TEST_NEXT_STEP) {
+            str(PARAM_FLOW, flow.value)
+            str(PARAM_STEP, stepValue(step))
+            long(PARAM_SECONDS_INTO_STEP, secondsIntoStep.toLong())
+        }
+    }
+
+    private fun stepValue(step: RangeTest.Step): String = when (step) {
+        RangeTest.Step.ComfortableNote -> "note"
+        RangeTest.Step.Song -> "song"
+        RangeTest.Step.SlideUp -> "slide_up"
+        RangeTest.Step.SlideDown -> "slide_down"
     }
 
     // ── Voice group ──────────────────────────────────────────────────────────
@@ -371,6 +402,7 @@ object AppAnalytics {
     private const val EVENT_ANALYSIS_COMPLETED = "analysis_completed"
     private const val EVENT_ANALYSIS_INSUFFICIENT = "analysis_insufficient"
     private const val EVENT_ANALYSIS_ABANDONED = "analysis_abandoned"
+    private const val EVENT_RANGE_TEST_NEXT_STEP = "range_test_next_step"
     private const val EVENT_ANALYSIS_STOP_TOO_EARLY = "analysis_stop_too_early"
     private const val EVENT_ANALYSIS_MIC_ERROR = "analysis_mic_error"
     private const val EVENT_RESULT_VIEWED = "result_viewed"
@@ -412,6 +444,10 @@ object AppAnalytics {
     private const val PARAM_SOURCE = "source"
     private const val PARAM_SUGGESTED_GROUP = "suggested_group"
     private const val PARAM_READING = "reading"
+    private const val PARAM_STEP = "step"
+    private const val PARAM_STEPS_CUT_SHORT = "steps_cut_short"
+    private const val PARAM_SECONDS_INTO_STEP = "seconds_into_step"
+    private const val PARAM_CANCELLED = "cancelled"
     private const val PARAM_SESSION_COUNT = "session_count"
     private const val PARAM_RANGE_TESTS_ONLY = "range_tests_only"
     private const val PARAM_CONSISTENT_COUNT = "consistent_count"

@@ -445,6 +445,8 @@ compare `REPLAY_FLOWS=range_test,baseline,retest` with `REPLAY_FLOWS=single` in 
 
 ---
 
+**2.7.1 read-out (2026-11-06) — the done criteria were missed.** Replay of 1,132 range tests with `REPLAY_FLOWS=range_test,baseline,retest`: independent blocks agree on the family 46 % of the time at k=1 and 43 % at k=5 (target ~60 %), the reading is the same ~31 % of the time, and the combined label changes on 42 % of steps (target well below 40 %). Restricting to full 47 s+ tests doesn't help (family 42 %, label change 45 %), so incomplete tests aren't the cause: even full tests differ by a median 2–5 st between runs. The test itself was also cut short: only 49 % of results ran in full and 34 % ended before the first slide. 22 % of tests got a Stop at a median 7 s, 92 % of "too few samples" followed one, and the song step lost 18 % of running takes against 2–3 % for each slide. Fix for that part (2.7.2): Stop replaced by Next step / Cancel test (`RangeTestRun`), song 20 → 15 s with a concrete example. This improves completion, not repeatability; don't expect it to meet the criteria above.
+
 ## Planned · Singer profiles ("Who's singing?") [TODO — next release after 2.7]
 
 **Why:** the Male/Female voice switch (2.7) is per recording, so a teacher or a shared phone no

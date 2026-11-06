@@ -4,14 +4,15 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.yuriy.diapason.MainApp
-import com.yuriy.diapason.ReviewHelper
 import com.yuriy.diapason.R
+import com.yuriy.diapason.ReviewHelper
 import com.yuriy.diapason.analytics.AppAnalytics
+import com.yuriy.diapason.analyzer.CombinedVoiceProfile
 import com.yuriy.diapason.analyzer.FachClassifier
 import com.yuriy.diapason.analyzer.FachDefinition
-import com.yuriy.diapason.analyzer.CombinedVoiceProfile
 import com.yuriy.diapason.analyzer.FachMatch
 import com.yuriy.diapason.analyzer.RangeTest
+import com.yuriy.diapason.analyzer.RangeTestRun
 import com.yuriy.diapason.analyzer.RecordingGate
 import com.yuriy.diapason.analyzer.VoiceAnalyzer
 import com.yuriy.diapason.analyzer.VoiceAnalyzerStrings
@@ -23,8 +24,8 @@ import com.yuriy.diapason.analyzer.VoiceTypeReader
 import com.yuriy.diapason.data.RecordingKind
 import com.yuriy.diapason.data.SessionRecord
 import com.yuriy.diapason.data.comparableWithLatest
-import com.yuriy.diapason.data.repository.SessionRepository
 import com.yuriy.diapason.data.recordedWith
+import com.yuriy.diapason.data.repository.SessionRepository
 import com.yuriy.diapason.data.toTimedProfile
 import com.yuriy.diapason.insufficientMessage
 import com.yuriy.diapason.keepSingingMessage
@@ -68,6 +69,8 @@ sealed interface AnalyzeUiState {
         val rangeTestStep: RangeTest.Step? = null,
         /** Seconds left in [rangeTestStep]. */
         val stepSecondsLeft: Int = 0,
+        /** Next step / Finish is available ([RangeTestRun.canAdvance]). */
+        val canAdvance: Boolean = false,
     ) : AnalyzeUiState
 
     /**
@@ -126,6 +129,9 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
 
     /** Advances the range test's steps; null outside a range test. */
     private var rangeTestJob: Job? = null
+
+    /** The running range test's timetable; kept until the next recording so its result can report it. */
+    private var rangeTestRun: RangeTestRun? = null
 
     /** The Male · Female · Not sure switch; null until the first-run prompt is answered. */
     private val _voiceChoice = MutableStateFlow(voiceGroupPreferences.choice)
@@ -194,10 +200,12 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * The guided range test: four timed exercises ([RangeTest]), advanced by a ticker and
-     * finished automatically at the end — nobody has to judge when to press Stop.
+     * finished automatically at the end. There is no Stop: [nextRangeTestStep] moves on and
+     * [cancelRangeTest] throws the take away, so nobody ends a test by accident.
      */
     fun startRangeTest() {
         if (!beginRecording(AppAnalytics.Flow.RangeTest)) return
+        rangeTestRun = RangeTestRun()
         onRangeTestTick(0f)
         rangeTestJob = viewModelScope.launch {
             while (analyzer.isRunning) {
@@ -209,19 +217,35 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
 
     /** Moves the range test to the step at [elapsedSeconds], or finishes it once all are done. */
     internal fun onRangeTestTick(elapsedSeconds: Float) {
-        if (currentFlow != AppAnalytics.Flow.RangeTest) return
-        if (elapsedSeconds >= RangeTest.TOTAL_SECONDS) {
+        val run = rangeTestRun ?: return
+        if (run.isOver(elapsedSeconds)) {
             finishRecording()
             return
         }
         _uiState.update { current ->
             if (current is AnalyzeUiState.Recording) {
                 current.copy(
-                    rangeTestStep = RangeTest.stepAt(elapsedSeconds),
-                    stepSecondsLeft = RangeTest.secondsLeftInStep(elapsedSeconds),
+                    rangeTestStep = run.stepAt(elapsedSeconds),
+                    stepSecondsLeft = run.secondsLeftInStep(elapsedSeconds),
+                    canAdvance = run.canAdvance(elapsedSeconds, current.sampleCount),
                 )
             } else current
         }
+    }
+
+    /** Next step, or Finish on the last one. Ignored while [AnalyzeUiState.Recording.canAdvance] is false. */
+    fun nextRangeTestStep(elapsedSeconds: Float = analyzer.elapsedSeconds) {
+        val run = rangeTestRun ?: return
+        val recording = uiState.value as? AnalyzeUiState.Recording ?: return
+        if (!run.canAdvance(elapsedSeconds, recording.sampleCount)) return
+        AppAnalytics.rangeTestNextStep(currentFlow, run.stepAt(elapsedSeconds), run.secondsIntoStep(elapsedSeconds))
+        run.advance(elapsedSeconds)
+        onRangeTestTick(elapsedSeconds)
+    }
+
+    /** Ends the range test without a result; nothing is saved. */
+    fun cancelRangeTest() {
+        if (rangeTestRun != null && abandonIfRecording(cancelled = true)) _uiState.value = AnalyzeUiState.Idle
     }
 
     /** Starts a session of [flow]; false (already reported) when it didn't start. */
@@ -234,6 +258,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         if (analyzer.isRunning) return false
         AppLogger.i("$TAG beginRecording($flow)")
         currentFlow = flow
+        rangeTestRun = null
         _uiState.value = AnalyzeUiState.Recording(
             statusMessage = getString(R.string.analyze_status_listening)
         )
@@ -280,7 +305,8 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     private fun finishRecording() {
         if (!analyzer.isRunning) return
         rangeTestJob?.cancel()
-        val priorSampleCount = (uiState.value as? AnalyzeUiState.Recording)?.sampleCount ?: 0
+        val recording = uiState.value as? AnalyzeUiState.Recording
+        val priorSampleCount = recording?.sampleCount ?: 0
         val elapsedSeconds = analyzer.elapsedSeconds
         _uiState.value = AnalyzeUiState.Recording(
             statusMessage = getString(R.string.analyze_status_analyzing),
@@ -289,11 +315,11 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
 
         val profile = analyzer.stop(
             tooFewSamplesMessage = getString(R.string.analyze_status_too_few_samples),
-            buildProfile = if (currentFlow == AppAnalytics.Flow.RangeTest) RangeTest::profileOf else null,
+            buildProfile = rangeTestRun?.let { it::profileOf },
         )
 
         if (profile == null) {
-            AppAnalytics.analysisInsufficient(currentFlow, priorSampleCount, elapsedSeconds)
+            AppAnalytics.analysisInsufficient(currentFlow, priorSampleCount, elapsedSeconds, recording?.rangeTestStep)
             _uiState.value = AnalyzeUiState.InsufficientData(
                 getApplication<Application>().insufficientMessage(priorSampleCount)
             )
@@ -350,6 +376,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
             topFachKey = topFachKey,
             voiceGroup = voiceGroup,
             readingKey = VoiceTypeReader.read(matches)?.familyRes?.mapNotNull { familyKeyOf(it) }?.joinToString("|"),
+            stepsCutShort = rangeTestRun?.stepsCutShort,
         )
 
         val result = AnalyzeUiState.ResultReady(profile = profile, matches = matches)
@@ -463,12 +490,12 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     }
 
     /** Logs `analysis_abandoned` and stops the analyzer; returns false if nothing was running. */
-    private fun abandonIfRecording(): Boolean {
+    private fun abandonIfRecording(cancelled: Boolean = false): Boolean {
         if (!analyzer.isRunning) return false
         rangeTestJob?.cancel()
-        val abandonedSampleCount = (uiState.value as? AnalyzeUiState.Recording)?.sampleCount ?: 0
+        val recording = uiState.value as? AnalyzeUiState.Recording
         AppAnalytics.analysisAbandoned(
-            currentFlow, abandonedSampleCount, analyzer.elapsedSeconds
+            currentFlow, recording?.sampleCount ?: 0, analyzer.elapsedSeconds, recording?.rangeTestStep, cancelled
         )
         // stop()'s return value is intentionally unused; this is purely to release AudioRecord.
         analyzer.stop(getString(R.string.analyze_status_too_few_samples))

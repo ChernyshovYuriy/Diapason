@@ -10,7 +10,7 @@ import com.yuriy.diapason.analyzer.FachClassifier
 import com.yuriy.diapason.analyzer.FachDefinition
 import com.yuriy.diapason.analyzer.FachMatch
 import com.yuriy.diapason.analyzer.RangeTest
-import com.yuriy.diapason.analyzer.RecordingGate
+import com.yuriy.diapason.analyzer.RangeTestRun
 import com.yuriy.diapason.analyzer.VoiceAnalyzer
 import com.yuriy.diapason.analyzer.VoiceAnalyzerStrings
 import com.yuriy.diapason.analyzer.VoiceGroupChoice
@@ -19,7 +19,6 @@ import com.yuriy.diapason.data.RecordingKind
 import com.yuriy.diapason.data.SessionRecord
 import com.yuriy.diapason.data.repository.SessionRepository
 import com.yuriy.diapason.insufficientMessage
-import com.yuriy.diapason.keepSingingMessage
 import com.yuriy.diapason.localizedString
 import com.yuriy.diapason.logging.AppLogger
 import com.yuriy.diapason.reminder.ReminderScheduler
@@ -51,11 +50,11 @@ sealed interface ComparisonStage {
         val currentHz: Float = 0f,
         val sampleCount: Int = 0,
         val statusMessage: String = "",
-        /** Stop was pressed below the sample gate — see AnalyzeUiState.Recording. */
-        val earlyStopPrompted: Boolean = false,
         /** The range-test exercise running now ([RangeTest]); null before it starts. */
         val rangeTestStep: RangeTest.Step? = null,
         val stepSecondsLeft: Int = 0,
+        /** Next step / Finish is available ([RangeTestRun.canAdvance]). */
+        val canAdvance: Boolean = false,
     ) : ComparisonStage
 
     /** Baseline failed — not enough data. */
@@ -75,11 +74,11 @@ sealed interface ComparisonStage {
         val statusMessage: String = "",
         /** False until the user explicitly taps Start — prevents the UI showing "recording" prematurely. */
         val isRecording: Boolean = false,
-        /** Stop was pressed below the sample gate — see AnalyzeUiState.Recording. */
-        val earlyStopPrompted: Boolean = false,
         /** The range-test exercise running now ([RangeTest]); null before it starts. */
         val rangeTestStep: RangeTest.Step? = null,
         val stepSecondsLeft: Int = 0,
+        /** Next step / Finish is available ([RangeTestRun.canAdvance]). */
+        val canAdvance: Boolean = false,
     ) : ComparisonStage
 
     /** Retest failed — not enough data. */
@@ -118,7 +117,11 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
      */
     private var rangeTestJob: Job? = null
 
+    /** The running test's timetable; kept until the next recording so its result can report it. */
+    private var rangeTestRun: RangeTestRun? = null
+
     private fun startRangeTestTicker() {
+        rangeTestRun = RangeTestRun()
         onRangeTestTick(0f)
         rangeTestJob?.cancel()
         rangeTestJob = viewModelScope.launch {
@@ -134,19 +137,40 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
         val stage = _stage.value
         val recording = stage is ComparisonStage.Baseline || (stage is ComparisonStage.Retest && stage.isRecording)
         if (!recording) return
-        if (elapsedSeconds >= RangeTest.TOTAL_SECONDS) {
+        val run = rangeTestRun ?: return
+        if (run.isOver(elapsedSeconds)) {
             if (stage is ComparisonStage.Baseline) finishBaseline() else finishRetest()
             return
         }
-        val step = RangeTest.stepAt(elapsedSeconds)
-        val left = RangeTest.secondsLeftInStep(elapsedSeconds)
+        val step = run.stepAt(elapsedSeconds)
+        val left = run.secondsLeftInStep(elapsedSeconds)
         _stage.update {
             when (it) {
-                is ComparisonStage.Baseline -> it.copy(rangeTestStep = step, stepSecondsLeft = left)
-                is ComparisonStage.Retest -> if (it.isRecording) it.copy(rangeTestStep = step, stepSecondsLeft = left) else it
+                is ComparisonStage.Baseline -> it.copy(
+                    rangeTestStep = step, stepSecondsLeft = left,
+                    canAdvance = run.canAdvance(elapsedSeconds, it.sampleCount),
+                )
+                is ComparisonStage.Retest -> if (it.isRecording) it.copy(
+                    rangeTestStep = step, stepSecondsLeft = left,
+                    canAdvance = run.canAdvance(elapsedSeconds, it.sampleCount),
+                ) else it
                 else -> it
             }
         }
+    }
+
+    /** Next step, or Finish on the last one, during the baseline or the retest. Ignored until available. */
+    fun nextRangeTestStep(elapsedSeconds: Float = analyzer.elapsedSeconds) {
+        val run = rangeTestRun ?: return
+        val (flow, sampleCount) = when (val stage = _stage.value) {
+            is ComparisonStage.Baseline -> AppAnalytics.Flow.Baseline to stage.sampleCount
+            is ComparisonStage.Retest -> if (stage.isRecording) AppAnalytics.Flow.Retest to stage.sampleCount else return
+            else -> return
+        }
+        if (!run.canAdvance(elapsedSeconds, sampleCount)) return
+        AppAnalytics.rangeTestNextStep(flow, run.stepAt(elapsedSeconds), run.secondsIntoStep(elapsedSeconds))
+        run.advance(elapsedSeconds)
+        onRangeTestTick(elapsedSeconds)
     }
 
     // ── Baseline ──────────────────────────────────────────────────────────────
@@ -170,30 +194,12 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
         startRangeTestTicker()
     }
 
-    fun stopBaseline() {
-        AppLogger.i("$TAG stopBaseline()")
-        if (!analyzer.isRunning) return
-
-        val baseline = _stage.value as? ComparisonStage.Baseline
-        val priorSampleCount = baseline?.sampleCount ?: 0
-        val elapsedSeconds = analyzer.elapsedSeconds
-
-        if (baseline != null && !baseline.earlyStopPrompted && !RecordingGate.isEnough(priorSampleCount)) {
-            AppAnalytics.analysisStopTooEarly(AppAnalytics.Flow.Baseline, priorSampleCount, elapsedSeconds)
-            _stage.value = baseline.copy(
-                earlyStopPrompted = true,
-                statusMessage = getApplication<Application>().keepSingingMessage(priorSampleCount, elapsedSeconds),
-            )
-            return
-        }
-        finishBaseline()
-    }
-
-    /** Ends the baseline — Stop past the gate, Stop anyway, or the range test's end. */
+    /** Ends the baseline: the test's last step finished, or ran out of time. */
     private fun finishBaseline() {
         if (!analyzer.isRunning) return
         rangeTestJob?.cancel()
-        val priorSampleCount = (_stage.value as? ComparisonStage.Baseline)?.sampleCount ?: 0
+        val recording = _stage.value as? ComparisonStage.Baseline
+        val priorSampleCount = recording?.sampleCount ?: 0
         val elapsedSeconds = analyzer.elapsedSeconds
         _stage.update {
             if (it is ComparisonStage.Baseline)
@@ -201,9 +207,9 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
             else it
         }
 
-        val profile = analyzer.stop(str(R.string.analyze_status_too_few_samples), RangeTest::profileOf)
+        val profile = analyzer.stop(str(R.string.analyze_status_too_few_samples), rangeTestRun?.let { it::profileOf })
         if (profile == null) {
-            AppAnalytics.analysisInsufficient(AppAnalytics.Flow.Baseline, priorSampleCount, elapsedSeconds)
+            AppAnalytics.analysisInsufficient(AppAnalytics.Flow.Baseline, priorSampleCount, elapsedSeconds, recording?.rangeTestStep)
             _stage.value = ComparisonStage.BaselineInsufficient(
                 getApplication<Application>().insufficientMessage(priorSampleCount)
             )
@@ -220,6 +226,7 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
             matches = baselineMatches,
             topFachKey = topMatch?.let { fachKeyOf(it.fach) },
             voiceGroup = voiceChoice().group,
+            stepsCutShort = rangeTestRun?.stepsCutShort,
         )
 
         persistSession(profile, baselineMatches)
@@ -291,30 +298,12 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
         startRangeTestTicker()
     }
 
-    fun stopRetest() {
-        AppLogger.i("$TAG stopRetest()")
-        if (!analyzer.isRunning) return
-
-        val retest = _stage.value as? ComparisonStage.Retest
-        val priorSampleCount = retest?.sampleCount ?: 0
-        val elapsedSeconds = analyzer.elapsedSeconds
-
-        if (retest != null && !retest.earlyStopPrompted && !RecordingGate.isEnough(priorSampleCount)) {
-            AppAnalytics.analysisStopTooEarly(AppAnalytics.Flow.Retest, priorSampleCount, elapsedSeconds)
-            _stage.value = retest.copy(
-                earlyStopPrompted = true,
-                statusMessage = getApplication<Application>().keepSingingMessage(priorSampleCount, elapsedSeconds),
-            )
-            return
-        }
-        finishRetest()
-    }
-
-    /** Ends the retest — Stop past the gate, Stop anyway, or the range test's end. */
+    /** Ends the retest: the test's last step finished, or ran out of time. */
     private fun finishRetest() {
         if (!analyzer.isRunning) return
         rangeTestJob?.cancel()
-        val priorSampleCount = (_stage.value as? ComparisonStage.Retest)?.sampleCount ?: 0
+        val recording = _stage.value as? ComparisonStage.Retest
+        val priorSampleCount = recording?.sampleCount ?: 0
         val elapsedSeconds = analyzer.elapsedSeconds
         _stage.update {
             if (it is ComparisonStage.Retest)
@@ -322,9 +311,9 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
             else it
         }
 
-        val profile = analyzer.stop(str(R.string.analyze_status_too_few_samples), RangeTest::profileOf)
+        val profile = analyzer.stop(str(R.string.analyze_status_too_few_samples), rangeTestRun?.let { it::profileOf })
         if (profile == null) {
-            AppAnalytics.analysisInsufficient(AppAnalytics.Flow.Retest, priorSampleCount, elapsedSeconds)
+            AppAnalytics.analysisInsufficient(AppAnalytics.Flow.Retest, priorSampleCount, elapsedSeconds, recording?.rangeTestStep)
             _stage.value = ComparisonStage.RetestInsufficient(
                 getApplication<Application>().insufficientMessage(priorSampleCount)
             )
@@ -339,6 +328,7 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
             matches = retestMatches,
             topFachKey = retestTop?.let { fachKeyOf(it.fach) },
             voiceGroup = voiceChoice().group,
+            stepsCutShort = rangeTestRun?.stepsCutShort,
         )
         persistSession(profile, retestMatches)
 
@@ -377,7 +367,7 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
 
     fun resetToIntro() {
         timerJob?.cancel()
-        abandonIfRecording()
+        abandonIfRecording(cancelled = true)
         baselineProfile = null
         baselineMatches = emptyList()
         _stage.value = ComparisonStage.Intro
@@ -410,20 +400,11 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
             }
         }
         analyzer.onPitchDetected = { hz, note ->
-            var gateJustReached = false
             _stage.update {
                 if (it is ComparisonStage.Baseline) {
-                    val sampleCount = it.sampleCount + 1
-                    gateJustReached = it.earlyStopPrompted && RecordingGate.isEnough(sampleCount)
-                    it.copy(
-                        currentNote = note, currentHz = hz, sampleCount = sampleCount,
-                        earlyStopPrompted = it.earlyStopPrompted && !gateJustReached,
-                        statusMessage = if (gateJustReached) str(R.string.analyze_status_enough) else it.statusMessage,
-                    )
+                    it.copy(currentNote = note, currentHz = hz, sampleCount = it.sampleCount + 1)
                 } else it
             }
-            // Pressed Stop, kept singing as asked: finish now (main thread — this is the audio thread).
-            if (gateJustReached) viewModelScope.launch { finishBaseline() }
         }
         analyzer.onStatusUpdate = { msg ->
             _stage.update {
@@ -442,23 +423,11 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
             }
         }
         analyzer.onPitchDetected = { hz, note ->
-            var gateJustReached = false
             _stage.update {
                 if (it is ComparisonStage.Retest) {
-                    val sampleCount = it.sampleCount + 1
-                    gateJustReached = it.earlyStopPrompted && RecordingGate.isEnough(sampleCount)
-                    it.copy(
-                        currentNote = note,
-                        currentHz = hz,
-                        sampleCount = sampleCount,
-                        isRecording = true,
-                        earlyStopPrompted = it.earlyStopPrompted && !gateJustReached,
-                        statusMessage = if (gateJustReached) str(R.string.analyze_status_enough) else it.statusMessage,
-                    )
+                    it.copy(currentNote = note, currentHz = hz, sampleCount = it.sampleCount + 1, isRecording = true)
                 } else it
             }
-            // Pressed Stop, kept singing as asked: finish now (main thread — this is the audio thread).
-            if (gateJustReached) viewModelScope.launch { finishRetest() }
         }
         analyzer.onStatusUpdate = { msg ->
             _stage.update {
@@ -522,17 +491,19 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
     }
 
     /** Logs `analysis_abandoned` and stops the analyzer; returns false if nothing was running. */
-    private fun abandonIfRecording(): Boolean {
+    private fun abandonIfRecording(cancelled: Boolean = false): Boolean {
         if (!analyzer.isRunning) return false
         rangeTestJob?.cancel()
-        val (flow, sampleCount) = when (val s = _stage.value) {
-            is ComparisonStage.Baseline -> AppAnalytics.Flow.Baseline to s.sampleCount
-            is ComparisonStage.Retest -> AppAnalytics.Flow.Retest to s.sampleCount
+        val stage = _stage.value
+        val (flow, sampleCount) = when (stage) {
+            is ComparisonStage.Baseline -> AppAnalytics.Flow.Baseline to stage.sampleCount
+            is ComparisonStage.Retest -> AppAnalytics.Flow.Retest to stage.sampleCount
             // The analyzer only runs during Baseline/Retest; attribute anything else to
             // the baseline rather than dropping the event.
             else -> AppAnalytics.Flow.Baseline to 0
         }
-        AppAnalytics.analysisAbandoned(flow, sampleCount, analyzer.elapsedSeconds)
+        val step = (stage as? ComparisonStage.Baseline)?.rangeTestStep ?: (stage as? ComparisonStage.Retest)?.rangeTestStep
+        AppAnalytics.analysisAbandoned(flow, sampleCount, analyzer.elapsedSeconds, step, cancelled)
         analyzer.stop(str(R.string.analyze_status_too_few_samples))
         return true
     }

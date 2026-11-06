@@ -122,4 +122,115 @@ class RangeTestTest {
         assertEquals(expected.first, profile.comfortableLowHz, 0.01f)
         assertEquals(expected.second, profile.comfortableHighHz, 0.01f)
     }
+
+    // ── Next step: moving on without ending the take ──────────────────────────
+
+    private val note = RangeTest.Step.ComfortableNote
+    private val song = RangeTest.Step.Song
+    private val slideUp = RangeTest.Step.SlideUp
+    private val slideDown = RangeTest.Step.SlideDown
+    private val enough = RecordingGate.MIN_SAMPLES
+
+    @Test
+    fun `an untouched run follows the plain timetable`() {
+        val run = RangeTestRun()
+        for (t in listOf(0f, 7.9f, 8f, 22.9f, 23f, 33f, 42.9f)) {
+            assertEquals("at $t", RangeTest.stepAt(t), run.stepAt(t))
+            assertEquals("at $t", RangeTest.secondsLeftInStep(t), run.secondsLeftInStep(t))
+        }
+        assertEquals(false, run.isOver(RangeTest.TOTAL_SECONDS - 0.1f))
+        assertEquals(true, run.isOver(RangeTest.TOTAL_SECONDS.toFloat()))
+        assertEquals(0, run.stepsCutShort)
+    }
+
+    @Test
+    fun `next step starts the following exercise with its full time`() {
+        val run = RangeTestRun()
+
+        run.advance(5f)
+
+        assertEquals(song, run.stepAt(5f))
+        assertEquals(song.seconds, run.secondsLeftInStep(5f))
+        assertEquals(song, run.stepAt(5f + song.seconds - 0.1f))
+        assertEquals(slideUp, run.stepAt(5f + song.seconds))
+        assertEquals(1, run.stepsCutShort)
+    }
+
+    @Test
+    fun `a run with every step cut short ends after the last one`() {
+        val run = RangeTestRun()
+        run.advance(4f)
+        run.advance(8f)
+        run.advance(12f)
+        assertEquals(slideDown, run.stepAt(12f))
+        assertEquals(false, run.isOver(12f))
+
+        run.advance(16f)
+
+        assertEquals(true, run.isOver(16f))
+        assertEquals(4, run.stepsCutShort)
+    }
+
+    @Test
+    fun `next step is unavailable in a step's first seconds`() {
+        val run = RangeTestRun()
+        assertEquals(false, run.canAdvance(RangeTestRun.MIN_SECONDS_IN_STEP - 0.1f, enough))
+        assertEquals(true, run.canAdvance(RangeTestRun.MIN_SECONDS_IN_STEP.toFloat(), enough))
+
+        run.advance(4f)
+
+        assertEquals("a double tap must not skip the next step too", false, run.canAdvance(4.1f, enough))
+        assertEquals(true, run.canAdvance(4f + RangeTestRun.MIN_SECONDS_IN_STEP, enough))
+    }
+
+    @Test
+    fun `earlier steps can be left below the sample gate, the last one cannot`() {
+        val run = RangeTestRun()
+        assertEquals(true, run.canAdvance(4f, 0))
+
+        run.advance(4f)
+        run.advance(8f)
+        run.advance(12f)
+
+        assertEquals(false, run.canAdvance(16f, enough - 1))
+        assertEquals(true, run.canAdvance(16f, enough))
+    }
+
+    @Test
+    fun `samples count in the step they were sung in after next step`() {
+        // 4 s of note and 5 s of song, then a slide from 9 s: the plain timetable would call
+        // all of that slide the song, which runs from 8 s to 23 s.
+        val run = RangeTestRun()
+        val take = Take()
+        fun sing(from: Float, to: Float, midiNote: Float) {
+            var t = from
+            while (t < to) {
+                take.add(t, hz(midiNote))
+                t += 1f / samplesPerSecond
+            }
+        }
+        sing(0f, 4f, 57f)
+        run.advance(4f)
+        sing(4f, 9f, 60f)
+        run.advance(9f)
+        sing(9f, 9f + slideUp.seconds, 76f)
+
+        val profile = run.profileOf(take.pitches, take.timesMs, 19f)
+
+        assertTrue(
+            "the slide must not count towards the comfortable range",
+            midi(profile.comfortableHighHz) < 62f,
+        )
+        assertEquals(take.pitches.size, profile.sampleCount)
+    }
+
+    @Test
+    fun `without next step the run's profile is the plain profile`() {
+        val take = fullTest()
+        val duration = RangeTest.TOTAL_SECONDS.toFloat()
+        assertEquals(
+            RangeTest.profileOf(take.pitches, take.timesMs, duration),
+            RangeTestRun().profileOf(take.pitches, take.timesMs, duration),
+        )
+    }
 }

@@ -6,11 +6,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +57,53 @@ fun RangeTestStepCard(step: RangeTest.Step, secondsLeft: Int, modifier: Modifier
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.range_test_auto_advance),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+/**
+ * What the singer can press during a range test. Deliberately not the pulsing red Stop of a
+ * free recording: that invited ending the test after the first held note.
+ *
+ * @param onCancel null where the screen already has its own way out.
+ */
+@Composable
+fun RangeTestControls(
+    step: RangeTest.Step,
+    canAdvance: Boolean,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCancel: (() -> Unit)? = null,
+) {
+    val isLastStep = step == RangeTest.STEPS.last()
+    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        OutlinedButton(
+            onClick = onNext,
+            enabled = canAdvance,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
+        ) {
+            Text(
+                text = stringResource(if (isLastStep) R.string.range_test_btn_finish else R.string.range_test_btn_next),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Icon(
+                imageVector = if (isLastStep) Icons.Filled.Check else Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        if (onCancel != null) {
+            TextButton(onClick = onCancel, modifier = Modifier.padding(top = 4.dp)) {
+                Text(stringResource(R.string.range_test_btn_cancel))
+            }
         }
     }
 }

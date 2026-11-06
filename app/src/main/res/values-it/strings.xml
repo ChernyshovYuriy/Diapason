@@ -5,7 +5,7 @@
     <string name="nav_guide">Guida</string>
     <string name="nav_voice_types">Tipi vocali</string>
     <string name="nav_about">Informazioni</string>
-    <string name="analyze_idle_prompt">Premi Avvia e canta su tutta la tua estensione</string>
+    <string name="analyze_idle_prompt">Premi Avvia e segui i passi sullo schermo</string>
     <string name="analyze_complete">Analisi completata!</string>
     <string name="analyze_stat_samples">Campioni</string>
     <string name="analyze_stat_hz">Hz</string>
@@ -17,11 +17,15 @@
     <string name="range_test_step_note_title">Nota comoda</string>
     <string name="range_test_step_note_body">Canta “a” su una nota facile, più o meno all’altezza della voce parlata, e tienila ferma.</string>
     <string name="range_test_step_song_title">Una canzone che conosci</string>
-    <string name="range_test_step_song_body">Canta una canzone semplice che conosci bene, in una tonalità comoda. Non cercare note molto acute o molto gravi.</string>
+    <string name="range_test_step_song_body">Canta una canzone che conosci, come “Tanti auguri a te”, in una tonalità comoda. Non cercare note molto acute o molto gravi.</string>
     <string name="range_test_step_up_title">Glissando in salita</string>
     <string name="range_test_step_up_body">Su “u”, sali lentamente fino alla nota più acuta che canti con facilità, a voce ferma (senza vibrato). Fermati prima di forzare.</string>
     <string name="range_test_step_down_title">Glissando in discesa</string>
     <string name="range_test_step_down_body">Ora scendi lentamente fino alla nota più grave che canti in modo chiaro, senza ringhiare né raschiare.</string>
+    <string name="range_test_auto_advance">Continua a cantare. Ogni passo avanza da solo.</string>
+    <string name="range_test_btn_next">Passo successivo</string>
+    <string name="range_test_btn_finish">Termina</string>
+    <string name="range_test_btn_cancel">Annulla il test</string>
     <string name="analyze_btn_stop">Ferma</string>
     <string name="analyze_btn_try_again">Riprova</string>
     <string name="analyze_unknown">Sconosciuto</string>
@@ -218,7 +222,6 @@
     <string name="compare_baseline_instruction">Il test di estensione: quattro brevi esercizi. Seguili uno alla volta mentre compaiono; finisce da solo.</string>
     <string name="compare_retest_title">Dopo il riscaldamento</string>
     <string name="compare_retest_instruction">Gli stessi quattro esercizi, così le due registrazioni si possono confrontare.</string>
-    <string name="compare_record_btn_stop">Interrompi registrazione</string>
     <string name="compare_insufficient_title">Dati insufficienti</string>
     <string name="compare_insufficient_btn_retry">Riprova</string>
     <string name="compare_insufficient_btn_exit">Esci dal confronto</string>

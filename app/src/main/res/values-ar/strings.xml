@@ -5,7 +5,7 @@
     <string name="nav_guide">الدليل</string>
     <string name="nav_voice_types">أنواع الأصوات</string>
     <string name="nav_about">حول</string>
-    <string name="analyze_idle_prompt">اضغط «ابدأ» وغنِّ عبر مداك الصوتي كاملًا</string>
+    <string name="analyze_idle_prompt">اضغط «ابدأ» واتبع الخطوات على الشاشة</string>
     <string name="analyze_complete">اكتمل التحليل!</string>
     <string name="analyze_stat_samples">العيّنات</string>
     <string name="analyze_stat_hz">هرتز</string>
@@ -17,11 +17,15 @@
     <string name="range_test_step_note_title">نغمة مريحة</string>
     <string name="range_test_step_note_body">غنِّ «آه» على نغمة سهلة، قريبة من طبقة كلامك، وثبّتها.</string>
     <string name="range_test_step_song_title">أغنية تعرفها</string>
-    <string name="range_test_step_song_body">غنِّ أغنية بسيطة تعرفها جيدًا بطبقة مريحة. لا تحاول بلوغ نغمات عالية جدًا أو منخفضة جدًا.</string>
+    <string name="range_test_step_song_body">غنِّ أغنية تعرفها، مثل «سنة حلوة»، بطبقة مريحة. لا تحاول بلوغ نغمات عالية جدًا أو منخفضة جدًا.</string>
     <string name="range_test_step_up_title">انزلاق صاعد</string>
     <string name="range_test_step_up_body">على «أو»، انزلق ببطء صعودًا إلى أعلى نغمة تغنيها بسهولة، بصوت مستقيم (دون اهتزاز). توقّف قبل أن تُجهد صوتك.</string>
     <string name="range_test_step_down_title">انزلاق هابط</string>
     <string name="range_test_step_down_body">الآن انزلق ببطء هبوطًا إلى أخفض نغمة تغنيها بوضوح، دون زمجرة أو صوت متحشرج.</string>
+    <string name="range_test_auto_advance">واصل الغناء. تنتقل كل خطوة إلى التالية تلقائيًا.</string>
+    <string name="range_test_btn_next">الخطوة التالية</string>
+    <string name="range_test_btn_finish">إنهاء</string>
+    <string name="range_test_btn_cancel">إلغاء الاختبار</string>
     <string name="analyze_btn_stop">إيقاف</string>
     <string name="analyze_btn_try_again">حاول مرة أخرى</string>
     <string name="analyze_unknown">غير معروف</string>
@@ -201,7 +205,6 @@
     <string name="compare_baseline_instruction">اختبار المدى: أربعة تمارين قصيرة. اتبع كل تمرين عند ظهوره؛ ينتهي من تلقاء نفسه.</string>
     <string name="compare_retest_title">بعد الإحماء</string>
     <string name="compare_retest_instruction">التمارين الأربعة نفسها مرة أخرى، لتمكن مقارنة التسجيلين.</string>
-    <string name="compare_record_btn_stop">إيقاف التسجيل</string>
     <string name="compare_insufficient_title">بيانات غير كافية</string>
     <string name="compare_insufficient_btn_retry">حاول مرة أخرى</string>
     <string name="compare_insufficient_btn_exit">الخروج من المقارنة</string>

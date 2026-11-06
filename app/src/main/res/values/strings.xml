@@ -5,7 +5,7 @@
     <string name="nav_guide">Guide</string>
     <string name="nav_voice_types">Voice Types</string>
     <string name="nav_about">About</string>
-    <string name="analyze_idle_prompt">Press Start and sing across your full range</string>
+    <string name="analyze_idle_prompt">Press Start and follow the steps on screen</string>
     <string name="analyze_complete">Analysis complete!</string>
     <string name="analyze_stat_samples">Samples</string>
     <string name="analyze_stat_hz">Hz</string>
@@ -17,11 +17,15 @@
     <string name="range_test_step_note_title">Comfortable note</string>
     <string name="range_test_step_note_body">Sing “ah” on an easy note, about where you speak, and hold it steadily.</string>
     <string name="range_test_step_song_title">A song you know</string>
-    <string name="range_test_step_song_body">Sing a simple song you know well, in a key that feels easy. Don’t reach for high or low notes.</string>
+    <string name="range_test_step_song_body">Sing any song you know, like “Happy Birthday”, in a key that feels easy. Don’t reach for high or low notes.</string>
     <string name="range_test_step_up_title">Slide up</string>
     <string name="range_test_step_up_body">On “oo”, slide slowly up to the highest note you can sing easily, with a straight tone. Stop before it strains.</string>
     <string name="range_test_step_down_title">Slide down</string>
     <string name="range_test_step_down_body">Now slide slowly down to the lowest note you can sing clearly. No growl or creak.</string>
+    <string name="range_test_auto_advance">Keep singing. Each step moves on by itself.</string>
+    <string name="range_test_btn_next">Next step</string>
+    <string name="range_test_btn_finish">Finish</string>
+    <string name="range_test_btn_cancel">Cancel test</string>
     <string name="analyze_btn_stop">Stop</string>
     <string name="analyze_btn_try_again">Try Again</string>
     <string name="analyze_unknown">Unknown</string>
@@ -220,7 +224,6 @@
     <string name="compare_baseline_instruction">The range test: four short exercises. Follow each one as it comes up; it finishes by itself.</string>
     <string name="compare_retest_title">After Warm-up</string>
     <string name="compare_retest_instruction">The same four exercises again, so the two recordings can be compared.</string>
-    <string name="compare_record_btn_stop">Stop Recording</string>
     <string name="compare_insufficient_title">Not Enough Data</string>
     <string name="compare_insufficient_btn_retry">Try Again</string>
     <string name="compare_insufficient_btn_exit">Exit Comparison</string>

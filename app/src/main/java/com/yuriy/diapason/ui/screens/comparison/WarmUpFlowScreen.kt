@@ -46,10 +46,10 @@ fun WarmUpFlowScreen(
             sampleCount = s.sampleCount,
             statusMessage = s.statusMessage,
             isRecording = true,
-            earlyStopPrompted = s.earlyStopPrompted,
             rangeTestStep = s.rangeTestStep,
             stepSecondsLeft = s.stepSecondsLeft,
-            onStop = { viewModel.stopBaseline() },
+            canAdvance = s.canAdvance,
+            onNext = { viewModel.nextRangeTestStep() },
             onExit = { viewModel.resetToIntro(); onExit() },
         )
 
@@ -75,11 +75,11 @@ fun WarmUpFlowScreen(
             sampleCount = s.sampleCount,
             statusMessage = s.statusMessage,
             isRecording = s.isRecording,
-            earlyStopPrompted = s.earlyStopPrompted,
             rangeTestStep = s.rangeTestStep,
             stepSecondsLeft = s.stepSecondsLeft,
+            canAdvance = s.canAdvance,
             onStart = { viewModel.startRetest() },
-            onStop = { viewModel.stopRetest() },
+            onNext = { viewModel.nextRangeTestStep() },
             onExit = { viewModel.resetToIntro(); onExit() },
         )
 

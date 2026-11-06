@@ -328,6 +328,92 @@ class AnalyzeViewModelTest {
         assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
     }
 
+    // ── Next step and Cancel replace Stop in the range test ───────────────────
+
+    private fun recordingState() = viewModel.uiState.value as AnalyzeUiState.Recording
+
+    @Test
+    fun `next step is unavailable at the start of the range test`() {
+        viewModel.startRangeTest()
+
+        assertFalse(recordingState().canAdvance)
+        viewModel.nextRangeTestStep(0.5f)
+
+        assertEquals(RangeTest.Step.ComfortableNote, recordingState().rangeTestStep)
+    }
+
+    @Test
+    fun `next step keeps recording and starts the following exercise`() {
+        viewModel.startRangeTest()
+        viewModel.onRangeTestTick(4f)
+        assertTrue(recordingState().canAdvance)
+
+        viewModel.nextRangeTestStep(4f)
+
+        assertEquals(RangeTest.Step.Song, recordingState().rangeTestStep)
+        assertEquals(RangeTest.Step.Song.seconds, recordingState().stepSecondsLeft)
+        assertFalse(recordingState().canAdvance)
+    }
+
+    @Test
+    fun `ticks after next step follow the shifted timetable`() {
+        viewModel.startRangeTest()
+        viewModel.nextRangeTestStep(4f)
+
+        viewModel.onRangeTestTick(4f + RangeTest.Step.Song.seconds)
+
+        assertEquals(RangeTest.Step.SlideUp, recordingState().rangeTestStep)
+    }
+
+    /** Next at 4 s, 8 s and 12 s: on the last exercise from 12 s. */
+    private fun reachLastStep() {
+        viewModel.startRangeTest()
+        viewModel.nextRangeTestStep(4f)
+        viewModel.nextRangeTestStep(8f)
+        viewModel.nextRangeTestStep(12f)
+        assertEquals(RangeTest.STEPS.last(), recordingState().rangeTestStep)
+    }
+
+    @Test
+    fun `finish below the gate keeps recording, so a tap can't fail the take`() {
+        reachLastStep()
+
+        viewModel.nextRangeTestStep(16f)
+
+        assertEquals(RangeTest.STEPS.last(), recordingState().rangeTestStep)
+    }
+
+    @Test
+    fun `finish at the gate ends the test`() {
+        reachLastStep()
+        forceUiState(recordingState().copy(sampleCount = RecordingGate.MIN_SAMPLES))
+
+        viewModel.nextRangeTestStep(16f)
+
+        // The real analyzer heard nothing, so it ends insufficient — but it did end.
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.InsufficientData)
+    }
+
+    @Test
+    fun `cancelling the range test returns to Idle without a result`() {
+        viewModel.startRangeTest()
+
+        viewModel.cancelRangeTest()
+
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
+        assertNull(viewModel.lastResult)
+    }
+
+    @Test
+    fun `next step and cancel do nothing in a free recording`() {
+        viewModel.startRecording()
+
+        viewModel.nextRangeTestStep(30f)
+        viewModel.cancelRangeTest()
+
+        assertNull(recordingState().rangeTestStep)
+    }
+
     // ── Voice-group check ─────────────────────────────────────────────────────
     //
     // A take that fits the other half of the table clearly better asks before it is

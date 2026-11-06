@@ -1,11 +1,5 @@
 package com.yuriy.diapason.ui.screens.comparison
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,10 +27,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.yuriy.diapason.R
 import com.yuriy.diapason.analyzer.RangeTest
 import com.yuriy.diapason.analyzer.RecordingGate
+import com.yuriy.diapason.ui.screens.analyze.RangeTestControls
 import com.yuriy.diapason.ui.screens.analyze.RangeTestStepCard
 import com.yuriy.diapason.ui.screens.analyze.RecordingGateProgress
 import java.util.Locale
@@ -68,14 +59,13 @@ fun CompareRecordScreen(
     sampleCount: Int,
     statusMessage: String,
     isRecording: Boolean,
-    /** Stop was pressed below the sample gate; the button now reads "Stop anyway". */
-    earlyStopPrompted: Boolean = false,
     /** The range-test exercise running now; null before the recording starts. */
     rangeTestStep: RangeTest.Step? = null,
     stepSecondsLeft: Int = 0,
+    canAdvance: Boolean = false,
     /** Called when the user taps Start (only shown when isRecording == false). */
     onStart: () -> Unit = {},
-    onStop: () -> Unit,
+    onNext: () -> Unit,
     onExit: () -> Unit,
 ) {
     Scaffold(
@@ -172,12 +162,9 @@ fun CompareRecordScreen(
                     )
                 }
             } else {
-                PulsingStopButton(
-                    label = stringResource(
-                        if (earlyStopPrompted) R.string.analyze_btn_stop_anyway else R.string.compare_record_btn_stop
-                    ),
-                    onClick = onStop,
-                )
+                rangeTestStep?.let { step ->
+                    RangeTestControls(step = step, canAdvance = canAdvance, onNext = onNext)
+                }
             }
 
             Spacer(Modifier.height(24.dp))
@@ -216,31 +203,6 @@ private fun PitchCircle(note: String, isRecording: Boolean) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
-    }
-}
-
-@Composable
-private fun PulsingStopButton(label: String, onClick: () -> Unit) {
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.07f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(700, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "scale",
-    )
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(56.dp)
-            .scale(scale),
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-    ) {
-        Icon(Icons.Filled.Stop, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium)
     }
 }
 

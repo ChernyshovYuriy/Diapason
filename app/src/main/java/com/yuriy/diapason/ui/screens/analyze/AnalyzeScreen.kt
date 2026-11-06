@@ -1,5 +1,6 @@
 package com.yuriy.diapason.ui.screens.analyze
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -38,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,9 +53,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
@@ -299,7 +299,15 @@ fun AnalyzeScreen(
 
         // ── Start / Stop button ───────────────────────────────────────────────
         val isRecording = uiState is AnalyzeUiState.Recording
-        if (isRecording) {
+        val runningStep = (uiState as? AnalyzeUiState.Recording)?.rangeTestStep
+        if (runningStep != null) {
+            RangeTestControls(
+                step = runningStep,
+                canAdvance = (uiState as? AnalyzeUiState.Recording)?.canAdvance == true,
+                onNext = { viewModel.nextRangeTestStep() },
+                onCancel = { viewModel.cancelRangeTest() },
+            )
+        } else if (isRecording) {
             PulsingButton(
                 label = stringResource(
                     if ((uiState as? AnalyzeUiState.Recording)?.earlyStopPrompted == true) R.string.analyze_btn_stop_anyway

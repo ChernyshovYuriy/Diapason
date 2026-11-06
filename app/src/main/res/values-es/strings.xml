@@ -5,7 +5,7 @@
     <string name="nav_guide">Guía</string>
     <string name="nav_voice_types">Tipos de voz</string>
     <string name="nav_about">Acerca de</string>
-    <string name="analyze_idle_prompt">Pulsa Iniciar y canta a lo largo de todo tu rango</string>
+    <string name="analyze_idle_prompt">Pulsa Iniciar y sigue los pasos en pantalla</string>
     <string name="analyze_complete">¡Análisis completado!</string>
     <string name="analyze_stat_samples">Muestras</string>
     <string name="analyze_stat_hz">Hz</string>
@@ -17,11 +17,15 @@
     <string name="range_test_step_note_title">Nota cómoda</string>
     <string name="range_test_step_note_body">Canta “a” en una nota fácil, más o menos a la altura de tu voz hablada, y sostenla de forma estable.</string>
     <string name="range_test_step_song_title">Una canción que conozcas</string>
-    <string name="range_test_step_song_body">Canta una canción sencilla que conozcas bien, en un tono cómodo. No busques notas muy agudas ni muy graves.</string>
+    <string name="range_test_step_song_body">Canta una canción que conozcas, como “Cumpleaños feliz”, en un tono cómodo. No busques notas muy agudas ni muy graves.</string>
     <string name="range_test_step_up_title">Glissando ascendente</string>
     <string name="range_test_step_up_body">Con “u”, desliza lentamente hasta la nota más aguda que cantes con facilidad, con la voz recta (sin vibrato). Para antes de forzar.</string>
     <string name="range_test_step_down_title">Glissando descendente</string>
     <string name="range_test_step_down_body">Ahora desliza lentamente hasta la nota más grave que cantes con claridad, sin gruñidos ni voz rasposa.</string>
+    <string name="range_test_auto_advance">Sigue cantando. Cada paso avanza solo.</string>
+    <string name="range_test_btn_next">Siguiente paso</string>
+    <string name="range_test_btn_finish">Terminar</string>
+    <string name="range_test_btn_cancel">Cancelar la prueba</string>
     <string name="analyze_btn_stop">Detener</string>
     <string name="analyze_btn_try_again">Intentar de nuevo</string>
     <string name="analyze_unknown">Desconocido</string>
@@ -218,7 +222,6 @@
     <string name="compare_baseline_instruction">La prueba de rango: cuatro ejercicios cortos. Sigue cada uno cuando aparezca; termina sola.</string>
     <string name="compare_retest_title">Después del calentamiento</string>
     <string name="compare_retest_instruction">Los mismos cuatro ejercicios otra vez, para poder comparar las dos grabaciones.</string>
-    <string name="compare_record_btn_stop">Detener grabación</string>
     <string name="compare_insufficient_title">Datos insuficientes</string>
     <string name="compare_insufficient_btn_retry">Intentar de nuevo</string>
     <string name="compare_insufficient_btn_exit">Salir de la comparación</string>

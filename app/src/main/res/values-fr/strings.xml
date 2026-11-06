@@ -5,7 +5,7 @@
     <string name="nav_guide">Guide</string>
     <string name="nav_voice_types">Types vocaux</string>
     <string name="nav_about">À propos</string>
-    <string name="analyze_idle_prompt">Appuyez sur Démarrer et chantez sur toute votre tessiture</string>
+    <string name="analyze_idle_prompt">Appuyez sur Démarrer et suivez les étapes à l’écran</string>
     <string name="analyze_complete">Analyse terminée !</string>
     <string name="analyze_stat_samples">Échantillons</string>
     <string name="analyze_stat_hz">Hz</string>
@@ -17,11 +17,15 @@
     <string name="range_test_step_note_title">Note confortable</string>
     <string name="range_test_step_note_body">Chantez « a » sur une note facile, à peu près à la hauteur de votre voix parlée, et tenez-la de façon stable.</string>
     <string name="range_test_step_song_title">Une chanson que vous connaissez</string>
-    <string name="range_test_step_song_body">Chantez une chanson simple que vous connaissez bien, dans une tonalité facile. Ne cherchez pas les notes très aiguës ou très graves.</string>
+    <string name="range_test_step_song_body">Chantez une chanson que vous connaissez, comme « Joyeux anniversaire », dans une tonalité facile. Ne cherchez pas les notes très aiguës ou très graves.</string>
     <string name="range_test_step_up_title">Glissando montant</string>
     <string name="range_test_step_up_body">Sur « ou », glissez lentement jusqu’à la note la plus aiguë que vous chantez sans effort, en voix droite (sans vibrato). Arrêtez-vous avant de forcer.</string>
     <string name="range_test_step_down_title">Glissando descendant</string>
     <string name="range_test_step_down_body">Glissez maintenant lentement jusqu’à la note la plus grave que vous chantez clairement, sans grognement ni voix craquée.</string>
+    <string name="range_test_auto_advance">Continuez à chanter. Chaque étape passe d’elle-même à la suivante.</string>
+    <string name="range_test_btn_next">Étape suivante</string>
+    <string name="range_test_btn_finish">Terminer</string>
+    <string name="range_test_btn_cancel">Annuler le test</string>
     <string name="analyze_btn_stop">Arrêter</string>
     <string name="analyze_btn_try_again">Réessayer</string>
     <string name="analyze_unknown">Inconnu</string>
@@ -218,7 +222,6 @@
     <string name="compare_baseline_instruction">Le test d’étendue : quatre exercices courts. Suivez chacun quand il s’affiche ; il se termine tout seul.</string>
     <string name="compare_retest_title">Après l’échauffement</string>
     <string name="compare_retest_instruction">Les mêmes quatre exercices, pour pouvoir comparer les deux enregistrements.</string>
-    <string name="compare_record_btn_stop">Arrêter l’enregistrement</string>
     <string name="compare_insufficient_title">Pas assez de données</string>
     <string name="compare_insufficient_btn_retry">Réessayer</string>
     <string name="compare_insufficient_btn_exit">Quitter la comparaison</string>

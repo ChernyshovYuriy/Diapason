@@ -11,7 +11,8 @@ package com.yuriy.diapason.analyzer
  * they run a fixed exercise so this week's numbers can be compared with last week's.
  *
  *  1. A comfortable sustained note, near speaking pitch.
- *  2. A simple song in an easy key — where the voice lives: the comfortable range.
+ *  2. A song they know in an easy key — where the voice lives: the comfortable range.
+ *     20 s until the 2.7.1 data: it lost 18 % of the takes still running, the slides 2–3 %.
  *  3. A slow slide up to the highest *easy* note.
  *  4. A slow slide down to the lowest *clear* note.
  *
@@ -23,7 +24,7 @@ object RangeTest {
 
     enum class Step(val seconds: Int) {
         ComfortableNote(8),
-        Song(20),
+        Song(15),
         SlideUp(10),
         SlideDown(10),
     }
@@ -79,5 +80,65 @@ object RangeTest {
             sampleCount = pitches.size,
             durationSeconds = durationSeconds,
         )
+    }
+}
+
+/**
+ * One running test's timetable. "Next step" moves the singer on without ending the take, so
+ * the test's clock can run ahead of real time; every time passed in here is real seconds or
+ * milliseconds since the recording started.
+ *
+ * Why there is a Next step at all: in 2.7.1, 22 % of tests got a Stop at a median 7 s and only
+ * 10 % of those still produced a result, while another 34 % of results ended before the first
+ * slide. People hold the note, feel done and press what's there. Now that press moves them on.
+ */
+class RangeTestRun {
+
+    /** From [atMs] on, the timetable runs [shiftMs] ahead of real time. */
+    private data class Shift(val atMs: Long, val shiftMs: Long)
+
+    private val shifts = mutableListOf<Shift>()
+
+    /** How many steps ended early; 0 means the singer got the whole test. */
+    val stepsCutShort: Int get() = shifts.size
+
+    private fun timetableMs(realMs: Long): Long =
+        realMs + (shifts.lastOrNull { it.atMs <= realMs }?.shiftMs ?: 0L)
+
+    private fun timetableSeconds(elapsedSeconds: Float): Float =
+        timetableMs((elapsedSeconds * 1000).toLong()) / 1000f
+
+    fun stepAt(elapsedSeconds: Float): RangeTest.Step = RangeTest.stepAt(timetableSeconds(elapsedSeconds))
+
+    fun secondsLeftInStep(elapsedSeconds: Float): Int =
+        RangeTest.secondsLeftInStep(timetableSeconds(elapsedSeconds))
+
+    fun secondsIntoStep(elapsedSeconds: Float): Int =
+        (timetableSeconds(elapsedSeconds) - RangeTest.stepStartSeconds(stepAt(elapsedSeconds))).toInt()
+
+    fun isOver(elapsedSeconds: Float): Boolean = timetableSeconds(elapsedSeconds) >= RangeTest.TOTAL_SECONDS
+
+    /**
+     * Not in a step's first seconds, so a double tap can't skip an exercise unread; and the last
+     * step can't be finished below the sample gate, so no tap can turn into "too few samples".
+     */
+    fun canAdvance(elapsedSeconds: Float, sampleCount: Int): Boolean {
+        if (isOver(elapsedSeconds) || secondsIntoStep(elapsedSeconds) < MIN_SECONDS_IN_STEP) return false
+        return stepAt(elapsedSeconds) != RangeTest.STEPS.last() || RecordingGate.isEnough(sampleCount)
+    }
+
+    /** Jumps to the next step's start; after the last step, to the end of the test. */
+    fun advance(elapsedSeconds: Float) {
+        val realMs = (elapsedSeconds * 1000).toLong()
+        val stepEndMs = RangeTest.stepEndSeconds(stepAt(elapsedSeconds)) * 1000L
+        shifts += Shift(realMs, stepEndMs - realMs)
+    }
+
+    /** [RangeTest.profileOf], with each sample counted in the step it was really sung in. */
+    fun profileOf(pitches: List<Float>, timesMs: List<Long>, durationSeconds: Float): VoiceProfile =
+        RangeTest.profileOf(pitches, timesMs.map(::timetableMs), durationSeconds)
+
+    companion object {
+        const val MIN_SECONDS_IN_STEP = 3
     }
 }

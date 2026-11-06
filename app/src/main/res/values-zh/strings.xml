@@ -5,7 +5,7 @@
     <string name="nav_guide">指南</string>
     <string name="nav_voice_types">声部类型</string>
     <string name="nav_about">关于</string>
-    <string name="analyze_idle_prompt">点击开始，唱出你的全部音域</string>
+    <string name="analyze_idle_prompt">点击开始，按屏幕上的步骤操作</string>
     <string name="analyze_complete">分析完成！</string>
     <string name="analyze_stat_samples">样本数</string>
     <string name="analyze_stat_hz">Hz</string>
@@ -17,11 +17,15 @@
     <string name="range_test_step_note_title">舒适的音</string>
     <string name="range_test_step_note_body">用“啊”唱一个轻松的音，大约在你说话的音高，并稳定地保持住。</string>
     <string name="range_test_step_song_title">一首熟悉的歌</string>
-    <string name="range_test_step_song_body">用舒适的调唱一首你熟悉的简单歌曲。不要刻意去够很高或很低的音。</string>
+    <string name="range_test_step_song_body">用舒适的调唱一首你熟悉的歌，比如《生日快乐》。不要刻意去够很高或很低的音。</string>
     <string name="range_test_step_up_title">向上滑音</string>
     <string name="range_test_step_up_body">用“呜”慢慢向上滑到你能轻松唱出的最高音，保持直声（不带颤音）。在感到吃力之前停下。</string>
     <string name="range_test_step_down_title">向下滑音</string>
     <string name="range_test_step_down_body">现在慢慢向下滑到你能清晰唱出的最低音。不要低吼，也不要发出气泡音。</string>
+    <string name="range_test_auto_advance">继续唱。每一步都会自动进入下一步。</string>
+    <string name="range_test_btn_next">下一步</string>
+    <string name="range_test_btn_finish">完成</string>
+    <string name="range_test_btn_cancel">取消测试</string>
     <string name="analyze_btn_stop">停止</string>
     <string name="analyze_btn_try_again">重试</string>
     <string name="analyze_unknown">未知</string>
@@ -217,7 +221,6 @@
     <string name="compare_baseline_instruction">音域测试：四个简短练习。按屏幕提示逐个完成，会自动结束。</string>
     <string name="compare_retest_title">热身后</string>
     <string name="compare_retest_instruction">再做一遍同样的四个练习，以便比较两次录音。</string>
-    <string name="compare_record_btn_stop">停止录制</string>
     <string name="compare_insufficient_title">数据不足</string>
     <string name="compare_insufficient_btn_retry">重试</string>
     <string name="compare_insufficient_btn_exit">退出对比</string>

@@ -172,6 +172,36 @@ class RangeTestTest {
     }
 
     @Test
+    fun `ending early counts the running step and every later one as cut short`() {
+        val run = RangeTestRun()
+
+        run.endEarly(12f) // in the song
+
+        assertEquals(song, run.stepAt(12f))
+        assertEquals(3, run.stepsCutShort)
+    }
+
+    @Test
+    fun `ending early adds to the steps already skipped with next step`() {
+        val run = RangeTestRun()
+        run.advance(5f) // note cut short; the song runs 5–20 s
+
+        run.endEarly(25f) // in slide up
+
+        assertEquals(slideUp, run.stepAt(25f))
+        assertEquals(3, run.stepsCutShort)
+    }
+
+    @Test
+    fun `ending at or after the end cuts nothing`() {
+        val run = RangeTestRun()
+
+        run.endEarly(RangeTest.TOTAL_SECONDS.toFloat())
+
+        assertEquals(0, run.stepsCutShort)
+    }
+
+    @Test
     fun `next step is unavailable in a step's first seconds`() {
         val run = RangeTestRun()
         assertEquals(false, run.canAdvance(RangeTestRun.MIN_SECONDS_IN_STEP - 0.1f, enough))

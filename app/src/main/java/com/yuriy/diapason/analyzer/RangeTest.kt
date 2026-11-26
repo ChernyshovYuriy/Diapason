@@ -99,8 +99,21 @@ class RangeTestRun {
 
     private val shifts = mutableListOf<Shift>()
 
+    /** Steps left unsung by [endEarly]: the one running then and every later one. */
+    private var stepsLeftAtEnd = 0
+
     /** How many steps ended early; 0 means the singer got the whole test. */
-    val stepsCutShort: Int get() = shifts.size
+    val stepsCutShort: Int get() = shifts.size + stepsLeftAtEnd
+
+    /**
+     * The test ends at [elapsedSeconds] without reaching its end (the screen stopped): the
+     * running step and the ones after it count as cut short. The timetable is untouched, so
+     * every sample stays in the step it was sung in.
+     */
+    fun endEarly(elapsedSeconds: Float) {
+        if (isOver(elapsedSeconds)) return
+        stepsLeftAtEnd = RangeTest.STEPS.size - RangeTest.STEPS.indexOf(stepAt(elapsedSeconds))
+    }
 
     private fun timetableMs(realMs: Long): Long =
         realMs + (shifts.lastOrNull { it.atMs <= realMs }?.shiftMs ?: 0L)

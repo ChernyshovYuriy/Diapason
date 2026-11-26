@@ -328,6 +328,47 @@ class AnalyzeViewModelTest {
         assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
     }
 
+    @Test
+    fun `leaving the range test with enough samples finishes it instead of abandoning it`() {
+        viewModel.startRangeTest()
+        forceUiState(recordingState().copy(sampleCount = RecordingGate.MIN_SAMPLES))
+
+        viewModel.onScreenStopped()
+
+        // The real analyzer heard nothing, so it ends insufficient — but it was finished, not dropped.
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.InsufficientData)
+    }
+
+    @Test
+    fun `leaving the range test below the gate still abandons it`() {
+        viewModel.startRangeTest()
+        forceUiState(recordingState().copy(sampleCount = RecordingGate.MIN_SAMPLES - 1))
+
+        viewModel.onScreenStopped()
+
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
+    }
+
+    @Test
+    fun `leaving the range test as the activity finishes abandons it even with enough samples`() {
+        viewModel.startRangeTest()
+        forceUiState(recordingState().copy(sampleCount = RecordingGate.MIN_SAMPLES))
+
+        viewModel.onScreenStopped(activityFinishing = true)
+
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
+    }
+
+    @Test
+    fun `leaving a free recording with enough samples still abandons it`() {
+        viewModel.startRecording()
+        forceUiState(AnalyzeUiState.Recording(sampleCount = RecordingGate.MIN_SAMPLES))
+
+        viewModel.onScreenStopped()
+
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
+    }
+
     // ── Next step and Cancel replace Stop in the range test ───────────────────
 
     private fun recordingState() = viewModel.uiState.value as AnalyzeUiState.Recording

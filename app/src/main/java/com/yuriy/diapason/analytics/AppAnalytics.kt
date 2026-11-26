@@ -99,8 +99,10 @@ object AppAnalytics {
         voiceGroup: VoiceGroup?,
         /** The Results screen's voice-type reading: "soprano", or "soprano|mezzo_soprano" for "between". */
         readingKey: String? = null,
-        /** Range-test steps ended early with Next step; null outside the range test. */
+        /** Range-test steps ended early with Next step, or left unsung when the screen stopped; null outside the range test. */
         stepsCutShort: Int? = null,
+        /** The take was finished because the singer left the screen with enough samples. */
+        leftScreen: Boolean = false,
     ) {
         val top = matches.getOrNull(0)
         val runnerUp = matches.getOrNull(1)
@@ -112,6 +114,7 @@ object AppAnalytics {
             str(PARAM_VOICE_GROUP, voiceGroupValue(voiceGroup))
             readingKey?.let { str(PARAM_READING, it) }
             stepsCutShort?.let { long(PARAM_STEPS_CUT_SHORT, it.toLong()) }
+            if (leftScreen) long(PARAM_LEFT_SCREEN, 1L)
             long(PARAM_SCORE, (top?.score ?: 0).toLong())
             long(PARAM_MAX_SCORE, (top?.maxScore ?: 0).toLong())
             if (top != null && runnerUp != null) {
@@ -446,6 +449,7 @@ object AppAnalytics {
     private const val PARAM_READING = "reading"
     private const val PARAM_STEP = "step"
     private const val PARAM_STEPS_CUT_SHORT = "steps_cut_short"
+    private const val PARAM_LEFT_SCREEN = "left_screen"
     private const val PARAM_SECONDS_INTO_STEP = "seconds_into_step"
     private const val PARAM_CANCELLED = "cancelled"
     private const val PARAM_SESSION_COUNT = "session_count"

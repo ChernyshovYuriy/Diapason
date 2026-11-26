@@ -133,6 +133,9 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     /** The running range test's timetable; kept until the next recording so its result can report it. */
     private var rangeTestRun: RangeTestRun? = null
 
+    /** The take was finished because the screen stopped ([onScreenStopped]), not by the singer. */
+    private var finishedOffScreen = false
+
     /** The Male · Female · Not sure switch; null until the first-run prompt is answered. */
     private val _voiceChoice = MutableStateFlow(voiceGroupPreferences.choice)
     val voiceChoice: StateFlow<VoiceGroupChoice?> = _voiceChoice.asStateFlow()
@@ -259,6 +262,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         AppLogger.i("$TAG beginRecording($flow)")
         currentFlow = flow
         rangeTestRun = null
+        finishedOffScreen = false
         _uiState.value = AnalyzeUiState.Recording(
             statusMessage = getString(R.string.analyze_status_listening)
         )
@@ -301,7 +305,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         finishRecording()
     }
 
-    /** Ends the session — Stop past the gate, Stop anyway, or the range test's end. */
+    /** Ends the session — Stop past the gate, Stop anyway, the range test's end, or leaving it with enough samples. */
     private fun finishRecording() {
         if (!analyzer.isRunning) return
         rangeTestJob?.cancel()
@@ -377,6 +381,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
             voiceGroup = voiceGroup,
             readingKey = VoiceTypeReader.read(matches)?.familyRes?.mapNotNull { familyKeyOf(it) }?.joinToString("|"),
             stepsCutShort = rangeTestRun?.stepsCutShort,
+            leftScreen = finishedOffScreen,
         )
 
         val result = AnalyzeUiState.ResultReady(profile = profile, matches = matches)
@@ -387,7 +392,8 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         // sits ~30 days from their most recent session rather than from the original opt-in.
         reminderScheduler.bumpIfOptedIn()
 
-        if (reviewHelper.recordAnalysisAndCheckShouldPrompt()) {
+        // Not off-screen: the review sheet needs the singer in front of the app.
+        if (reviewHelper.recordAnalysisAndCheckShouldPrompt() && !finishedOffScreen) {
             _reviewTrigger.tryEmit(Unit)
         }
 
@@ -467,16 +473,33 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * The Analyze screen stopped being visible — navigated away from, or the app went to
-     * the background — while a recording may still be running. Ends it as abandoned and
-     * returns to Idle rather than leaving the mic open off-screen (Android silences
-     * background capture anyway, so the session couldn't have continued usefully).
+     * the background — while a recording may still be running. Ends it rather than leaving
+     * the mic open off-screen (Android silences background capture anyway, so the session
+     * couldn't have continued usefully).
+     *
+     * A range test that already has [RecordingGate.MIN_SAMPLES] is finished with what was sung
+     * (the result waits on return; [RangeTestRun.endEarly] marks the steps missed): on 2.7.2,
+     * 210 tests were thrown away this way with enough samples, most of them in the slides.
+     * Everything else — a free recording, too few samples, or [activityFinishing] (the
+     * ViewModel is about to be cleared, so nothing could be shown or reliably saved) — is
+     * abandoned and returns to Idle, as before.
      *
      * This, not [onCleared], is the real abandon path: this ViewModel is activity-scoped,
      * so onCleared only runs when the activity finishes, and a swipe-away kills the
      * process without calling it at all — which is why `analysis_abandoned` never fired
      * in production before this existed.
      */
-    fun onScreenStopped() {
+    fun onScreenStopped(activityFinishing: Boolean = false) {
+        val run = rangeTestRun
+        val recording = uiState.value as? AnalyzeUiState.Recording
+        if (!activityFinishing && run != null && analyzer.isRunning && recording != null &&
+            RecordingGate.isEnough(recording.sampleCount)
+        ) {
+            run.endEarly(analyzer.elapsedSeconds)
+            finishedOffScreen = true
+            finishRecording()
+            return
+        }
         if (abandonIfRecording()) _uiState.value = AnalyzeUiState.Idle
     }
 

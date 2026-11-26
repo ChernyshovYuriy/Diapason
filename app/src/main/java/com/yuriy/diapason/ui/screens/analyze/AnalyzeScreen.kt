@@ -106,7 +106,9 @@ fun AnalyzeScreen(
     // is locked) also stops the entry, but the activity-scoped ViewModel survives it,
     // so that case must not abandon the recording.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        if (activity?.isChangingConfigurations != true) viewModel.onScreenStopped()
+        if (activity?.isChangingConfigurations != true) {
+            viewModel.onScreenStopped(activityFinishing = activity?.isFinishing == true)
+        }
     }
     LaunchedEffect(Unit) {
         viewModel.reviewTrigger.collect {

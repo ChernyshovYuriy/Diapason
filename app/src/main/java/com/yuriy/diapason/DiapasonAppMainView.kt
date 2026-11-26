@@ -28,6 +28,7 @@ import com.yuriy.diapason.ui.navigation.Screen
 import com.yuriy.diapason.ui.navigation.bottomNavItems
 import com.yuriy.diapason.ui.screens.about.AboutScreen
 import com.yuriy.diapason.ui.screens.analyze.AnalyzeScreen
+import com.yuriy.diapason.ui.screens.analyze.AnalyzeUiState
 import com.yuriy.diapason.ui.screens.analyze.AnalyzeViewModel
 import com.yuriy.diapason.ui.screens.comparison.WarmUpFlowScreen
 import com.yuriy.diapason.ui.screens.guide.GuideScreen
@@ -38,6 +39,17 @@ import com.yuriy.diapason.ui.screens.voicetypes.VoiceTypesScreen
 
 /** savedStateHandle key carrying a Fach name resource for Voice Types to focus. */
 private const val VOICE_TYPES_FOCUS_KEY = "voice_types_focus_fach"
+
+/**
+ * The bottom bar is hidden on the full-screen routes and while the Analyze screen is
+ * recording: a tab tap there stops the screen and discards the take (about 150 range tests
+ * on 2.7.2 ended in a tab opening within a second). Back still leaves, as before.
+ */
+internal fun showBottomBar(route: String?, analyzeState: AnalyzeUiState): Boolean = when (route) {
+    Screen.Results.route, Screen.WarmUpComparison.route -> false
+    Screen.Analyze.route -> analyzeState !is AnalyzeUiState.Recording
+    else -> true
+}
 
 @Composable
 fun DiapasonAppMainView() {
@@ -52,10 +64,8 @@ fun DiapasonAppMainView() {
     // Determine if the bottom bar should be visible
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val showBottomBar = currentDestination?.route !in setOf(
-        Screen.Results.route,
-        Screen.WarmUpComparison.route,
-    )
+    val analyzeState by analyzeViewModel.uiState.collectAsStateWithLifecycle()
+    val showBottomBar = showBottomBar(currentDestination?.route, analyzeState)
 
     // Firebase auto-tracks screen_view only for Activities, so every Compose nav
     // change goes silent in analytics unless we fire it ourselves. Re-keyed on

@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
@@ -375,7 +375,7 @@ fun AnalyzeScreen(
                     .padding(top = 8.dp)
             ) {
                 Icon(
-                    Icons.Filled.CompareArrows,
+                    Icons.AutoMirrored.Filled.CompareArrows,
                     contentDescription = null,
                     modifier = Modifier.padding(end = 8.dp)
                 )

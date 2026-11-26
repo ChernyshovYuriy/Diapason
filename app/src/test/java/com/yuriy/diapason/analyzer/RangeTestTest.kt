@@ -64,7 +64,7 @@ class RangeTestTest {
     }
 
     @Test
-    fun `the Analyze screen's "four short exercises, under a minute" stays true`() {
+    fun `the Analyze screen's four short exercises under a minute claim stays true`() {
         // range_test_summary states both in words in every language; change it with these.
         assertEquals(4, RangeTest.STEPS.size)
         assertTrue(RangeTest.TOTAL_SECONDS < 60)

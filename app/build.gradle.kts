@@ -8,14 +8,16 @@ plugins {
 
 android {
     namespace = "com.yuriy.diapason"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.yuriy.diapason"
         minSdk = 24
         targetSdk = 37
-        versionCode = 24
-        versionName = "2.7.1"
+        versionCode = 25
+        versionName = "2.7.2"
     }
 
     buildFeatures {

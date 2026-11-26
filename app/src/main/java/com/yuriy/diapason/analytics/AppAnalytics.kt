@@ -217,6 +217,15 @@ object AppAnalytics {
     }
 
     /** Next step (or Finish, on the last step) ended [step] early. */
+    /** A recording heard nothing for [RecordingGate.NO_PITCH_HINT_SECONDS] and showed "can't hear you yet". */
+    fun noPitchHintShown(flow: Flow, durationSeconds: Float, step: RangeTest.Step? = null) {
+        logEvent(EVENT_SILENCE_PROMPT_SHOWN) {
+            str(PARAM_FLOW, flow.value)
+            long(PARAM_DURATION_SECONDS, durationSeconds.toLong())
+            step?.let { str(PARAM_STEP, stepValue(it)) }
+        }
+    }
+
     fun rangeTestNextStep(flow: Flow, step: RangeTest.Step, secondsIntoStep: Int) {
         logEvent(EVENT_RANGE_TEST_NEXT_STEP) {
             str(PARAM_FLOW, flow.value)
@@ -440,6 +449,7 @@ object AppAnalytics {
     private const val EVENT_ANALYSIS_INSUFFICIENT = "analysis_insufficient"
     private const val EVENT_ANALYSIS_ABANDONED = "analysis_abandoned"
     private const val EVENT_RANGE_TEST_NEXT_STEP = "range_test_next_step"
+    private const val EVENT_SILENCE_PROMPT_SHOWN = "silence_prompt_shown"
     private const val EVENT_ANALYSIS_STOP_TOO_EARLY = "analysis_stop_too_early"
     private const val EVENT_ANALYSIS_MIC_ERROR = "analysis_mic_error"
     private const val EVENT_RESULT_VIEWED = "result_viewed"

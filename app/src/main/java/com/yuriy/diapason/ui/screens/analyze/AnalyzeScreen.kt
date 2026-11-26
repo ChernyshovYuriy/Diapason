@@ -242,6 +242,20 @@ fun AnalyzeScreen(
             )
         }
 
+        // ── Nothing heard yet: say so before they give up ─────────────────────
+        AnimatedVisibility(visible = (uiState as? AnalyzeUiState.Recording)?.noPitchHint == true) {
+            Text(
+                text = stringResource(R.string.analyze_no_pitch_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, start = 8.dp, end = 8.dp)
+            )
+        }
+
         // ── Range test: the exercise running now ─────────────────────────────
         val rangeTestStep = (uiState as? AnalyzeUiState.Recording)?.rangeTestStep
         AnimatedVisibility(visible = rangeTestStep != null) {

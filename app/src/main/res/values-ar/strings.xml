@@ -23,6 +23,7 @@
     <string name="range_test_step_down_title">انزلاق هابط</string>
     <string name="range_test_step_down_body">الآن انزلق ببطء هبوطًا إلى أخفض نغمة تغنيها بوضوح، دون زمجرة أو صوت متحشرج.</string>
     <string name="range_test_auto_advance">واصل الغناء. تنتقل كل خطوة إلى التالية تلقائيًا.</string>
+    <string name="analyze_no_pitch_hint">لا نسمعك بعد. غنِّ بصوت أعلى قليلًا، أو قرّب الهاتف.</string>
     <string name="range_test_btn_next">الخطوة التالية</string>
     <string name="range_test_btn_finish">إنهاء</string>
     <string name="range_test_btn_cancel">إلغاء الاختبار</string>

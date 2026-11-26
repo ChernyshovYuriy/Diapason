@@ -23,6 +23,7 @@
     <string name="range_test_step_down_title">لغزش رو به پایین</string>
     <string name="range_test_step_down_body">حالا آرام به سمت پایین‌ترین نتی که واضح می‌خوانید بلغزید، بدون غرّش یا صدای خش‌دار.</string>
     <string name="range_test_auto_advance">به خواندن ادامه دهید. هر مرحله خودش به مرحله بعد می‌رود.</string>
+    <string name="analyze_no_pitch_hint">هنوز صدایتان را نمی‌شنویم. کمی بلندتر بخوانید یا گوشی را نزدیک‌تر بگیرید.</string>
     <string name="range_test_btn_next">مرحله بعد</string>
     <string name="range_test_btn_finish">پایان</string>
     <string name="range_test_btn_cancel">لغو آزمون</string>

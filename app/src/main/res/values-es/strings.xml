@@ -23,6 +23,7 @@
     <string name="range_test_step_down_title">Glissando descendente</string>
     <string name="range_test_step_down_body">Ahora desliza lentamente hasta la nota más grave que cantes con claridad, sin gruñidos ni voz rasposa.</string>
     <string name="range_test_auto_advance">Sigue cantando. Cada paso avanza solo.</string>
+    <string name="analyze_no_pitch_hint">Todavía no te oímos. Canta un poco más fuerte o acerca el teléfono.</string>
     <string name="range_test_btn_next">Siguiente paso</string>
     <string name="range_test_btn_finish">Terminar</string>
     <string name="range_test_btn_cancel">Cancelar la prueba</string>

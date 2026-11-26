@@ -71,6 +71,8 @@ sealed interface AnalyzeUiState {
         val stepSecondsLeft: Int = 0,
         /** Next step / Finish is available ([RangeTestRun.canAdvance]). */
         val canAdvance: Boolean = false,
+        /** Nothing heard yet ([RecordingGate.showNoPitchHint]): "sing louder or move closer". */
+        val noPitchHint: Boolean = false,
     ) : AnalyzeUiState
 
     /**
@@ -130,6 +132,9 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     /** Advances the range test's steps; null outside a range test. */
     private var rangeTestJob: Job? = null
 
+    /** Checks once, [RecordingGate.NO_PITCH_HINT_SECONDS] in, whether anything was heard ([onNoPitchHintTick]). */
+    private var noPitchHintJob: Job? = null
+
     /** The running range test's timetable; kept until the next recording so its result can report it. */
     private var rangeTestRun: RangeTestRun? = null
 
@@ -165,6 +170,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
                         currentNote = noteName,
                         currentHz = hz,
                         sampleCount = sampleCount,
+                        noPitchHint = false,
                         earlyStopPrompted = current.earlyStopPrompted && !gateJustReached,
                         statusMessage = if (gateJustReached) getString(R.string.analyze_status_enough)
                         else current.statusMessage,
@@ -178,6 +184,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
 
         analyzer.onRecordingError = {
             rangeTestJob?.cancel()
+            noPitchHintJob?.cancel()
             // The session already ended inside the analyzer; leave "Recording" with a
             // message instead of a Stop button that has nothing left to stop.
             AppAnalytics.analysisMicError(currentFlow, AppAnalytics.MicErrorPhase.Recording)
@@ -281,7 +288,28 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
             return false
         }
         AppAnalytics.analysisStarted(currentFlow)
+        // One check, not a polling loop: once a pitch is heard the hint can't appear any more.
+        noPitchHintJob?.cancel()
+        noPitchHintJob = viewModelScope.launch {
+            delay((RecordingGate.NO_PITCH_HINT_SECONDS * 1000).toLong())
+            if (analyzer.isRunning) {
+                onNoPitchHintTick(analyzer.elapsedSeconds.coerceAtLeast(RecordingGate.NO_PITCH_HINT_SECONDS))
+            }
+        }
         return true
+    }
+
+    /** Shows the "can't hear you yet" hint once nothing has been detected for a while; logged once. */
+    internal fun onNoPitchHintTick(elapsedSeconds: Float) {
+        var shown: AnalyzeUiState.Recording? = null
+        _uiState.update { current ->
+            if (current is AnalyzeUiState.Recording && !current.noPitchHint &&
+                RecordingGate.showNoPitchHint(current.sampleCount, elapsedSeconds)
+            ) {
+                current.copy(noPitchHint = true).also { shown = it }
+            } else current
+        }
+        shown?.let { AppAnalytics.noPitchHintShown(currentFlow, elapsedSeconds, it.rangeTestStep) }
     }
 
     fun stopRecording() {
@@ -309,6 +337,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     private fun finishRecording() {
         if (!analyzer.isRunning) return
         rangeTestJob?.cancel()
+        noPitchHintJob?.cancel()
         val recording = uiState.value as? AnalyzeUiState.Recording
         val priorSampleCount = recording?.sampleCount ?: 0
         val elapsedSeconds = analyzer.elapsedSeconds
@@ -516,6 +545,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     private fun abandonIfRecording(cancelled: Boolean = false, leftTo: AppAnalytics.LeftTo? = null): Boolean {
         if (!analyzer.isRunning) return false
         rangeTestJob?.cancel()
+        noPitchHintJob?.cancel()
         val recording = uiState.value as? AnalyzeUiState.Recording
         AppAnalytics.analysisAbandoned(
             currentFlow, recording?.sampleCount ?: 0, analyzer.elapsedSeconds, recording?.rangeTestStep, cancelled, leftTo

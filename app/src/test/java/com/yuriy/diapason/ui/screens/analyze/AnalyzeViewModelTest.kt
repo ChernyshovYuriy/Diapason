@@ -16,6 +16,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -367,6 +368,51 @@ class AnalyzeViewModelTest {
         viewModel.onScreenStopped()
 
         assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
+    }
+
+    // ── "Can't hear you yet" ──────────────────────────────────────────────────
+
+    @Test
+    fun `nothing heard for a few seconds shows the no-pitch hint`() {
+        viewModel.startRangeTest()
+
+        viewModel.onNoPitchHintTick(RecordingGate.NO_PITCH_HINT_SECONDS - 0.5f)
+        assertFalse(recordingState().noPitchHint)
+
+        viewModel.onNoPitchHintTick(RecordingGate.NO_PITCH_HINT_SECONDS)
+        assertTrue(recordingState().noPitchHint)
+    }
+
+    @Test
+    fun `the hint timer fires once the hint delay has passed`() = runTest {
+        viewModel.startRecording()
+
+        advanceTimeBy((RecordingGate.NO_PITCH_HINT_SECONDS * 1000).toLong() - 100)
+        assertFalse(recordingState().noPitchHint)
+        advanceTimeBy(200)
+
+        assertTrue(recordingState().noPitchHint)
+    }
+
+    @Test
+    fun `the first detected pitch clears the no-pitch hint for good`() {
+        viewModel.startRecording()
+        viewModel.onNoPitchHintTick(RecordingGate.NO_PITCH_HINT_SECONDS)
+
+        analyzerPitchCallback().invoke(220f, "A3")
+        viewModel.onNoPitchHintTick(10f)
+
+        assertFalse(recordingState().noPitchHint)
+    }
+
+    @Test
+    fun `range-test ticks keep the no-pitch hint`() {
+        viewModel.startRangeTest()
+        viewModel.onNoPitchHintTick(RecordingGate.NO_PITCH_HINT_SECONDS)
+
+        viewModel.onRangeTestTick(RecordingGate.NO_PITCH_HINT_SECONDS + 1f)
+
+        assertTrue(recordingState().noPitchHint)
     }
 
     // ── Next step and Cancel replace Stop in the range test ───────────────────

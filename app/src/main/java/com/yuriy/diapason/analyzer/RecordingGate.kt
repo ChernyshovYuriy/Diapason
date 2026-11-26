@@ -24,6 +24,17 @@ object RecordingGate {
 
     fun isEnough(sampleCount: Int): Boolean = sampleCount >= MIN_SAMPLES
 
+    /**
+     * Seconds of a recording with not one accepted sample before the screen says it can't hear
+     * the singer. On 2.7.2, 180 abandoned range tests had 0 samples, 98 of them in the first
+     * step at a median 4 s: people sang too quietly or too far away and got no sign of it.
+     */
+    const val NO_PITCH_HINT_SECONDS = 3f
+
+    /** Whether to show the "can't hear you yet" hint: nothing detected for [NO_PITCH_HINT_SECONDS]. */
+    fun showNoPitchHint(sampleCount: Int, elapsedSeconds: Float): Boolean =
+        sampleCount == 0 && elapsedSeconds >= NO_PITCH_HINT_SECONDS
+
     /** 0..1 progress toward the gate. */
     fun progress(sampleCount: Int): Float = (sampleCount.toFloat() / MIN_SAMPLES).coerceIn(0f, 1f)
 

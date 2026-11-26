@@ -23,6 +23,7 @@
     <string name="range_test_step_down_title">向下滑音</string>
     <string name="range_test_step_down_body">现在慢慢向下滑到你能清晰唱出的最低音。不要低吼，也不要发出气泡音。</string>
     <string name="range_test_auto_advance">继续唱。每一步都会自动进入下一步。</string>
+    <string name="analyze_no_pitch_hint">还听不到你的声音。请唱得稍微大声一点，或把手机拿近一些。</string>
     <string name="range_test_btn_next">下一步</string>
     <string name="range_test_btn_finish">完成</string>
     <string name="range_test_btn_cancel">取消测试</string>

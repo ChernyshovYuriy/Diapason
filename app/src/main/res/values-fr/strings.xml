@@ -23,6 +23,7 @@
     <string name="range_test_step_down_title">Glissando descendant</string>
     <string name="range_test_step_down_body">Glissez maintenant lentement jusqu’à la note la plus grave que vous chantez clairement, sans grognement ni voix craquée.</string>
     <string name="range_test_auto_advance">Continuez à chanter. Chaque étape passe d’elle-même à la suivante.</string>
+    <string name="analyze_no_pitch_hint">Nous ne vous entendons pas encore. Chantez un peu plus fort, ou rapprochez le téléphone.</string>
     <string name="range_test_btn_next">Étape suivante</string>
     <string name="range_test_btn_finish">Terminer</string>
     <string name="range_test_btn_cancel">Annuler le test</string>

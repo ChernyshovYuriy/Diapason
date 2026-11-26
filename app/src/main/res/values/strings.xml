@@ -23,6 +23,7 @@
     <string name="range_test_step_down_title">Slide down</string>
     <string name="range_test_step_down_body">Now slide slowly down to the lowest note you can sing clearly. No growl or creak.</string>
     <string name="range_test_auto_advance">Keep singing. Each step moves on by itself.</string>
+    <string name="analyze_no_pitch_hint">We can’t hear you yet. Sing a little louder, or hold the phone closer.</string>
     <string name="range_test_btn_next">Next step</string>
     <string name="range_test_btn_finish">Finish</string>
     <string name="range_test_btn_cancel">Cancel test</string>

@@ -58,4 +58,11 @@ class RecordingGateTest {
         assertNull(RecordingGate.secondsRemaining(2, 10f))
         assertNull(RecordingGate.secondsRemaining(10, 0f))
     }
+
+    @Test
+    fun `the no-pitch hint waits a few seconds and only while nothing was heard`() {
+        assertFalse(RecordingGate.showNoPitchHint(0, RecordingGate.NO_PITCH_HINT_SECONDS - 0.1f))
+        assertTrue(RecordingGate.showNoPitchHint(0, RecordingGate.NO_PITCH_HINT_SECONDS))
+        assertFalse(RecordingGate.showNoPitchHint(1, 30f))
+    }
 }

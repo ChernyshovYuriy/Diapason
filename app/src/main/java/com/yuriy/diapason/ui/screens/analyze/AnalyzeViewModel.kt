@@ -421,8 +421,9 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         // sits ~30 days from their most recent session rather than from the original opt-in.
         reminderScheduler.bumpIfOptedIn()
 
-        // Not off-screen: the review sheet needs the singer in front of the app.
-        if (reviewHelper.recordAnalysisAndCheckShouldPrompt() && !finishedOffScreen) {
+        // Not counted off-screen: the review sheet needs the singer in front of the app, and
+        // counting it would spend the 3rd-analysis prompt on a take nobody saw finish.
+        if (!finishedOffScreen && reviewHelper.recordAnalysisAndCheckShouldPrompt()) {
             _reviewTrigger.tryEmit(Unit)
         }
 

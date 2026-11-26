@@ -78,7 +78,12 @@ class VoiceAnalyzer(
     // When each pitch was accepted, ms after the start — for a profile built per exercise
     // (RangeTest). Added before its pitch, so it is never shorter than pitchSamples.
     private val sampleTimesMs = CopyOnWriteArrayList<Long>()
+    // Monotonic, not wall-clock: the range test's steps run on this clock, and a wall clock
+    // jumps when the phone's time is set or synced — back froze a test (Next never became
+    // available, the steps never ended), forward ended it at once.
     private var sessionStartMs = 0L
+
+    private fun monotonicMs(): Long = System.nanoTime() / 1_000_000
     private var lastLoggedNote = ""
 
     val isRunning: Boolean get() = analyzerJob?.isActive == true
@@ -96,7 +101,7 @@ class VoiceAnalyzer(
      * carry a duration, so callers log this instead.
      */
     val elapsedSeconds: Float
-        get() = if (isRunning) (System.currentTimeMillis() - sessionStartMs) / 1000f else 0f
+        get() = if (isRunning) (monotonicMs() - sessionStartMs) / 1000f else 0f
 
     /**
      * Starts a session. Returns false — after posting [VoiceAnalyzerStrings.micInitError]
@@ -110,7 +115,7 @@ class VoiceAnalyzer(
         pitchSamples.clear()
         sampleTimesMs.clear()
         lastLoggedNote = ""
-        sessionStartMs = System.currentTimeMillis()
+        sessionStartMs = monotonicMs()
 
         val minBuffer = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
@@ -201,11 +206,11 @@ class VoiceAnalyzer(
 
                     if (pitchHz in MIN_PITCH_HZ..MAX_PITCH_HZ && confidence >= MIN_YIN_CONFIDENCE) {
                         val noteName = FachClassifier.hzToNoteName(pitchHz)
-                        sampleTimesMs.add(System.currentTimeMillis() - sessionStartMs)
+                        sampleTimesMs.add(monotonicMs() - sessionStartMs)
                         pitchSamples.add(pitchHz)
 
                         if (noteName != lastLoggedNote) {
-                            val elapsed = (System.currentTimeMillis() - sessionStartMs) / 1000f
+                            val elapsed = (monotonicMs() - sessionStartMs) / 1000f
                             AppLogger.i(
                                 "[%5.1fs] %-4s  %.1f Hz  conf=%.3f  n=%d".format(
                                     elapsed, noteName, pitchHz, confidence, pitchSamples.size
@@ -240,7 +245,7 @@ class VoiceAnalyzer(
         runCatching { audioRecord?.stop() }
         audioRecord = null
 
-        val duration = (System.currentTimeMillis() - sessionStartMs) / 1000f
+        val duration = (monotonicMs() - sessionStartMs) / 1000f
         AppLogger.i("Session stopped — %.1fs, %d valid samples".format(duration, pitchSamples.size))
 
         // 40 frames (~7s of confident singing at ~160ms/frame) rather than 20 (~3.2s):

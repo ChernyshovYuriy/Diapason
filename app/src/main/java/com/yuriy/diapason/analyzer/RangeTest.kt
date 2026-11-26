@@ -1,5 +1,7 @@
 package com.yuriy.diapason.analyzer
 
+import kotlin.math.roundToLong
+
 /**
  * The guided range test: the same four short exercises every session, each measuring what a
  * voice teacher uses it for.
@@ -119,7 +121,7 @@ class RangeTestRun {
         realMs + (shifts.lastOrNull { it.atMs <= realMs }?.shiftMs ?: 0L)
 
     private fun timetableSeconds(elapsedSeconds: Float): Float =
-        timetableMs((elapsedSeconds * 1000).toLong()) / 1000f
+        timetableMs(msOf(elapsedSeconds)) / 1000f
 
     fun stepAt(elapsedSeconds: Float): RangeTest.Step = RangeTest.stepAt(timetableSeconds(elapsedSeconds))
 
@@ -142,16 +144,32 @@ class RangeTestRun {
 
     /** Jumps to the next step's start; after the last step, to the end of the test. */
     fun advance(elapsedSeconds: Float) {
-        val realMs = (elapsedSeconds * 1000).toLong()
+        val realMs = msOf(elapsedSeconds)
         val stepEndMs = RangeTest.stepEndSeconds(stepAt(elapsedSeconds)) * 1000L
         shifts += Shift(realMs, stepEndMs - realMs)
     }
 
+    /**
+     * A sample's place in the timetable: a press moves only samples strictly after it, so a
+     * sample from the same millisecond as Next stays in the step it was sung in.
+     */
+    private fun sampleTimetableMs(sampleMs: Long): Long =
+        sampleMs + (shifts.lastOrNull { it.atMs < sampleMs }?.shiftMs ?: 0L)
+
     /** [RangeTest.profileOf], with each sample counted in the step it was really sung in. */
     fun profileOf(pitches: List<Float>, timesMs: List<Long>, durationSeconds: Float): VoiceProfile =
-        RangeTest.profileOf(pitches, timesMs.map(::timetableMs), durationSeconds)
+        RangeTest.profileOf(pitches, timesMs.map(::sampleTimetableMs), durationSeconds)
+
+    /** The step [sampleMs] is measured in by [profileOf]. */
+    internal fun stepOfSample(sampleMs: Long): RangeTest.Step = RangeTest.stepAt(sampleTimetableMs(sampleMs) / 1000f)
 
     companion object {
         const val MIN_SECONDS_IN_STEP = 3
+
+        /**
+         * Rounded, not truncated: times arrive as Float seconds made from whole milliseconds, and
+         * 8.155f * 1000 is 8154.9995 — truncating put a press 1 ms before a sample sung at it.
+         */
+        private fun msOf(elapsedSeconds: Float): Long = (elapsedSeconds.toDouble() * 1000).roundToLong()
     }
 }

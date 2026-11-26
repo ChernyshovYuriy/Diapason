@@ -107,7 +107,7 @@ fun AnalyzeScreen(
     // so that case must not abandon the recording.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (activity?.isChangingConfigurations != true) {
-            viewModel.onScreenStopped(activityFinishing = activity?.isFinishing == true)
+            viewModel.onScreenStopped(AppAnalytics.LeftTo.of(activity))
         }
     }
     LaunchedEffect(Unit) {

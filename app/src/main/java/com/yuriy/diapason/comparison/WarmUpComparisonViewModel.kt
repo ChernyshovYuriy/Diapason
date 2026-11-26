@@ -476,9 +476,9 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
      * so the stored baseline survives and the user can simply record the retest again.
      * The warm-up timer is deliberately left alone — it keeps counting in the background.
      */
-    fun onScreenStopped() {
+    fun onScreenStopped(leftTo: AppAnalytics.LeftTo = AppAnalytics.LeftTo.Background) {
         val stageBefore = _stage.value
-        if (!abandonIfRecording()) return
+        if (!abandonIfRecording(leftTo = leftTo)) return
         _stage.value = when (stageBefore) {
             is ComparisonStage.Retest -> ComparisonStage.Retest(isRecording = false)
             else -> ComparisonStage.Intro
@@ -487,11 +487,11 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
 
     override fun onCleared() {
         timerJob?.cancel()
-        abandonIfRecording()
+        abandonIfRecording(leftTo = AppAnalytics.LeftTo.Exit)
     }
 
     /** Logs `analysis_abandoned` and stops the analyzer; returns false if nothing was running. */
-    private fun abandonIfRecording(cancelled: Boolean = false): Boolean {
+    private fun abandonIfRecording(cancelled: Boolean = false, leftTo: AppAnalytics.LeftTo? = null): Boolean {
         if (!analyzer.isRunning) return false
         rangeTestJob?.cancel()
         val stage = _stage.value
@@ -503,7 +503,7 @@ class WarmUpComparisonViewModel(application: Application) : AndroidViewModel(app
             else -> AppAnalytics.Flow.Baseline to 0
         }
         val step = (stage as? ComparisonStage.Baseline)?.rangeTestStep ?: (stage as? ComparisonStage.Retest)?.rangeTestStep
-        AppAnalytics.analysisAbandoned(flow, sampleCount, analyzer.elapsedSeconds, step, cancelled)
+        AppAnalytics.analysisAbandoned(flow, sampleCount, analyzer.elapsedSeconds, step, cancelled, leftTo)
         analyzer.stop(str(R.string.analyze_status_too_few_samples))
         return true
     }

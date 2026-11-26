@@ -1,7 +1,10 @@
 package com.yuriy.diapason.analytics
 
+import android.app.Activity
 import android.content.Context
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import com.google.firebase.analytics.FirebaseAnalytics
 import com.yuriy.diapason.analytics.AppAnalytics.analytics
 import com.yuriy.diapason.analyzer.FachClassifier
@@ -166,12 +169,42 @@ object AppAnalytics {
     }
 
     /** [cancelled]: the singer chose to end the test, rather than leaving the screen. */
+    /** Where the singer went when a recording was abandoned by its screen stopping (`left_to`). */
+    enum class LeftTo(val value: String) {
+        /** The app went to the background or the screen locked; the singer may come back. */
+        Background("background"),
+        /** Another screen of the app took over (e.g. system back out of the warm-up flow). */
+        InApp("in_app"),
+        /** The activity was finishing: the app was closed. */
+        Exit("exit");
+
+        companion object {
+            /**
+             * Read when a screen receives ON_STOP: the activity's own state is already CREATED
+             * if the whole app is stopping, and still STARTED if only the screen is.
+             */
+            fun of(activityFinishing: Boolean, activityStillStarted: Boolean): LeftTo = when {
+                activityFinishing -> Exit
+                activityStillStarted -> InApp
+                else -> Background
+            }
+
+            fun of(activity: Activity?): LeftTo = of(
+                activityFinishing = activity?.isFinishing == true,
+                activityStillStarted = (activity as? LifecycleOwner)
+                    ?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true,
+            )
+        }
+    }
+
     fun analysisAbandoned(
         flow: Flow,
         sampleCount: Int,
         durationSeconds: Float,
         step: RangeTest.Step? = null,
         cancelled: Boolean = false,
+        /** Set when the screen stopped; null for Cancel test / Exit. */
+        leftTo: LeftTo? = null,
     ) {
         logEvent(EVENT_ANALYSIS_ABANDONED) {
             str(PARAM_FLOW, flow.value)
@@ -179,6 +212,7 @@ object AppAnalytics {
             long(PARAM_DURATION_SECONDS, durationSeconds.toLong())
             step?.let { str(PARAM_STEP, stepValue(it)) }
             long(PARAM_CANCELLED, if (cancelled) 1L else 0L)
+            leftTo?.let { str(PARAM_LEFT_TO, it.value) }
         }
     }
 
@@ -450,6 +484,7 @@ object AppAnalytics {
     private const val PARAM_STEP = "step"
     private const val PARAM_STEPS_CUT_SHORT = "steps_cut_short"
     private const val PARAM_LEFT_SCREEN = "left_screen"
+    private const val PARAM_LEFT_TO = "left_to"
     private const val PARAM_SECONDS_INTO_STEP = "seconds_into_step"
     private const val PARAM_CANCELLED = "cancelled"
     private const val PARAM_SESSION_COUNT = "session_count"

@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yuriy.diapason.R
+import com.yuriy.diapason.analytics.AppAnalytics
 import com.yuriy.diapason.comparison.ComparisonStage
 import com.yuriy.diapason.comparison.WarmUpComparisonViewModel
 
@@ -29,7 +30,7 @@ fun WarmUpFlowScreen(
     // visible (backgrounded, or popped via system back), but not on a configuration
     // change, which the nav-entry-scoped ViewModel survives.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        if (activity?.isChangingConfigurations != true) viewModel.onScreenStopped()
+        if (activity?.isChangingConfigurations != true) viewModel.onScreenStopped(AppAnalytics.LeftTo.of(activity))
     }
 
     when (val s = stage) {

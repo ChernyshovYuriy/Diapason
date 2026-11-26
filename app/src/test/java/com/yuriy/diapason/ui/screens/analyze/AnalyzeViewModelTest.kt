@@ -354,7 +354,7 @@ class AnalyzeViewModelTest {
         viewModel.startRangeTest()
         forceUiState(recordingState().copy(sampleCount = RecordingGate.MIN_SAMPLES))
 
-        viewModel.onScreenStopped(activityFinishing = true)
+        viewModel.onScreenStopped(AppAnalytics.LeftTo.Exit)
 
         assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
     }

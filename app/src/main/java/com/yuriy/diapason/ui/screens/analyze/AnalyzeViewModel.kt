@@ -480,19 +480,19 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
      * A range test that already has [RecordingGate.MIN_SAMPLES] is finished with what was sung
      * (the result waits on return; [RangeTestRun.endEarly] marks the steps missed): on 2.7.2,
      * 210 tests were thrown away this way with enough samples, most of them in the slides.
-     * Everything else — a free recording, too few samples, or [activityFinishing] (the
+     * Everything else — a free recording, too few samples, or [leftTo] = Exit (the
      * ViewModel is about to be cleared, so nothing could be shown or reliably saved) — is
-     * abandoned and returns to Idle, as before.
+     * abandoned and returns to Idle, as before, reporting [leftTo] as `left_to`.
      *
      * This, not [onCleared], is the real abandon path: this ViewModel is activity-scoped,
      * so onCleared only runs when the activity finishes, and a swipe-away kills the
      * process without calling it at all — which is why `analysis_abandoned` never fired
      * in production before this existed.
      */
-    fun onScreenStopped(activityFinishing: Boolean = false) {
+    fun onScreenStopped(leftTo: AppAnalytics.LeftTo = AppAnalytics.LeftTo.Background) {
         val run = rangeTestRun
         val recording = uiState.value as? AnalyzeUiState.Recording
-        if (!activityFinishing && run != null && analyzer.isRunning && recording != null &&
+        if (leftTo != AppAnalytics.LeftTo.Exit && run != null && analyzer.isRunning && recording != null &&
             RecordingGate.isEnough(recording.sampleCount)
         ) {
             run.endEarly(analyzer.elapsedSeconds)
@@ -500,7 +500,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
             finishRecording()
             return
         }
-        if (abandonIfRecording()) _uiState.value = AnalyzeUiState.Idle
+        if (abandonIfRecording(leftTo = leftTo)) _uiState.value = AnalyzeUiState.Idle
     }
 
     override fun onCleared() {
@@ -509,16 +509,16 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         // session, so nothing is persisted on their behalf. Confirmed with the author,
         // 2026-09-01, rather than left as an open question. Kept as a fallback for the
         // rare case the screen-stopped path didn't run first.
-        abandonIfRecording()
+        abandonIfRecording(leftTo = AppAnalytics.LeftTo.Exit)
     }
 
     /** Logs `analysis_abandoned` and stops the analyzer; returns false if nothing was running. */
-    private fun abandonIfRecording(cancelled: Boolean = false): Boolean {
+    private fun abandonIfRecording(cancelled: Boolean = false, leftTo: AppAnalytics.LeftTo? = null): Boolean {
         if (!analyzer.isRunning) return false
         rangeTestJob?.cancel()
         val recording = uiState.value as? AnalyzeUiState.Recording
         AppAnalytics.analysisAbandoned(
-            currentFlow, recording?.sampleCount ?: 0, analyzer.elapsedSeconds, recording?.rangeTestStep, cancelled
+            currentFlow, recording?.sampleCount ?: 0, analyzer.elapsedSeconds, recording?.rangeTestStep, cancelled, leftTo
         )
         // stop()'s return value is intentionally unused; this is purely to release AudioRecord.
         analyzer.stop(getString(R.string.analyze_status_too_few_samples))

@@ -101,3 +101,57 @@ The `flow` parameter is one of: `single` (free recording), `range_test` (the gui
 - `top_fach_key` / `before_fach` / `after_fach` fall back to `"unknown"` when null.
 - `duration_seconds`, `score`, `max_score`, `sample_count` are logged as longs.
 - All events are also mirrored to Logcat (tag `AppAnalytics`) on debug builds via `AppLogger`.
+
+## Key metric: success per sitting
+
+Measure recording success **per sitting, not per attempt**. A singer who presses Cancel test
+and goes again at once has not failed: on 2.7.2–2.7.3, 85–90% of cancelled range tests were
+followed by another attempt within 10 minutes. Per-attempt and first-attempt success
+(~46% for new users) count those restarts as failures and barely move when a change helps.
+
+- **Sitting** — a user's Analyze-screen recordings (`flow` = `single` or `range_test`) with
+  no more than 10 minutes between one `analysis_*` event and the next. A gap over 10 minutes
+  starts a new sitting.
+- **Sitting success** — the sitting contains an `analysis_completed`. The headline is
+  **first-sitting success**: the share of new installs (`first_open` in the window) whose
+  first sitting got a result.
+
+Baseline (data 2026-10-14..12-12, by the version the sitting started on):
+
+| Version | Sittings | Sitting success | Attempts per sitting | First-sitting success (new installs) |
+|---|---|---|---|---|
+| 2.7.0 | 709 | 77.0% | 3.37 | 76.7% (275) |
+| 2.7.1 | 841 | 76.3% | 3.34 | 72.1% (351) |
+| 2.7.2 | 1,258 | 76.2% | 2.98 | 73.9% (578) |
+| 2.7.3 | 789 | 78.5% | 3.24 | 75.3% (396) |
+
+Also watch attempts per sitting: a change that saves takes should lower it at the same success.
+
+```sql
+CREATE TEMP TABLE a AS
+SELECT user_pseudo_id u, event_timestamp ts, app_info.version v, event_name n
+FROM `diapason-app.analytics_525292641.events_*`
+WHERE event_name IN ('analysis_started','analysis_completed','analysis_insufficient','analysis_abandoned')
+  AND (SELECT value.string_value FROM UNNEST(event_params) WHERE key = 'flow') IN ('single','range_test');
+CREATE TEMP TABLE sits AS
+SELECT u, sit_no, ARRAY_AGG(v ORDER BY ts LIMIT 1)[OFFSET(0)] v,
+  COUNTIF(n = 'analysis_started') attempts, LOGICAL_OR(n = 'analysis_completed') ok
+FROM (
+  SELECT *, SUM(new_sit) OVER (PARTITION BY u ORDER BY ts) sit_no FROM (
+    SELECT *, IF(LAG(ts) OVER w IS NULL OR ts - LAG(ts) OVER w > 600 * 1000000, 1, 0) new_sit
+    FROM a WINDOW w AS (PARTITION BY u ORDER BY ts)))
+GROUP BY u, sit_no HAVING attempts > 0;
+-- First sittings count only installs that opened the app inside the export window (60 days).
+CREATE TEMP TABLE nu AS
+SELECT DISTINCT user_pseudo_id u FROM `diapason-app.analytics_525292641.events_*` WHERE event_name = 'first_open';
+SELECT v, COUNT(*) sittings,
+  ROUND(100 * COUNTIF(ok) / COUNT(*), 1) pct_sitting_ok,
+  ROUND(AVG(attempts), 2) attempts_per_sitting,
+  COUNTIF(sit_no = 1 AND u IN (SELECT u FROM nu)) first_sittings,
+  ROUND(100 * COUNTIF(sit_no = 1 AND ok AND u IN (SELECT u FROM nu))
+    / NULLIF(COUNTIF(sit_no = 1 AND u IN (SELECT u FROM nu)), 0), 1) pct_first_sitting_ok
+FROM sits GROUP BY v ORDER BY v;
+```
+
+Run with `bq --project_id=diapason-app query --use_legacy_sql=false`. Data older than 60 days
+expires (BigQuery Sandbox), so a version's row changes as its earliest sittings age out.

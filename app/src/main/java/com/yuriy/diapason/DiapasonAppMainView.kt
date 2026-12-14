@@ -183,7 +183,6 @@ fun DiapasonAppMainView() {
                     return@composable
                 }
 
-                val combinedProfile by analyzeViewModel.combinedProfile.collectAsStateWithLifecycle()
                 val savedSessionCount by analyzeViewModel.savedSessionCount.collectAsStateWithLifecycle()
 
                 // Leaving Results for another tab: reset first so AnalyzeScreen doesn't see
@@ -200,7 +199,7 @@ fun DiapasonAppMainView() {
                 ResultsScreen(
                     profile = result.profile,
                     matches = result.matches,
-                    combinedProfile = combinedProfile,
+                    voiceType = result.voiceType,
                     savedSessionCount = savedSessionCount,
                     onOpenVoiceType = { fachNameRes ->
                         leaveResultsForTab(Screen.VoiceTypes.route)

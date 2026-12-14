@@ -419,7 +419,7 @@ the check disabled. The warm-up comparison flow is not checked — it shows no F
 
 ---
 
-## 17 · Results named one Fach that pitch alone can't support [MITIGATED 2026-10-23]
+## 17 · Results named one Fach that pitch alone can't support [MITIGATED 2026-10-23, label held 2026-12-14]
 
 **File:** `VoiceTypeReading.kt` (`VoiceTypeReader`), `VoiceFamilyRanges.kt`; `ResultsScreen.kt`, `VoiceRangeChart.kt`; `HistoryScreen.kt`
 
@@ -447,18 +447,20 @@ compare `REPLAY_FLOWS=range_test,baseline,retest` with `REPLAY_FLOWS=single` in 
 
 **2.7.1 read-out (2026-11-06) — the done criteria were missed.** Replay of 1,132 range tests with `REPLAY_FLOWS=range_test,baseline,retest`: independent blocks agree on the family 46 % of the time at k=1 and 43 % at k=5 (target ~60 %), the reading is the same ~31 % of the time, and the combined label changes on 42 % of steps (target well below 40 %). Restricting to full 47 s+ tests doesn't help (family 42 %, label change 45 %), so incomplete tests aren't the cause: even full tests differ by a median 2–5 st between runs. The test itself was also cut short: only 49 % of results ran in full and 34 % ended before the first slide. 22 % of tests got a Stop at a median 7 s, 92 % of "too few samples" followed one, and the song step lost 18 % of running takes against 2–3 % for each slide. Fix for that part (2.7.2): Stop replaced by Next step / Cancel test (`RangeTestRun`), song 20 → 15 s with a concrete example. This improves completion, not repeatability; don't expect it to meet the criteria above.
 
+**Held voice type (2.7.4, 2026-12-14).** The 2.7.2–2.7.3 read-out confirmed the input won't settle: the reading still changed on 67–69 % of consecutive range tests, full tests included. Rather than a fourth attempt at a repeatable measurement, Results now names one family held across recordings (`VoiceTypeHold`): it changes only when 3 of the last 5 recordings (30 days, same voice choice and kind) agree on another family and outnumber the one held. Replayed on 3,424 consecutive 2.7.1–2.7.3 range tests, the label changes on 7.1 % of them instead of 55.4 % (2 of 5: 11.8 %, 4 of 5: 3.1 % — 3 of 5 is a majority of the window, so a change always has most recent recordings behind it). Under it Results says how many recent recordings agree, what it was before when a take changed it, and what this recording alone read. **This makes the label steadier, not more correct:** the first take matched a singer's own later most-common family only ~53 % of the time (a stranger's: ~43 %). The 5-session median card it replaces changed on ~42 % of takes. Measure in production with `voice_type_changed` on `analysis_completed`.
+
 ## Planned · Singer profiles ("Who's singing?") [TODO — next release after 2.7]
 
 **Why:** the Male/Female voice switch (2.7) is per recording, so a teacher or a shared phone no
 longer gets a silently wrong voice group — but every recording on the device still belongs to one
-implicit singer. The combined "Your voice profile" card therefore averages different students of
-the same voice group together, and History mixes everyone. Decided with the author 2026-10-07:
+implicit singer. The held "Your voice type" therefore mixes different students of the same voice
+group together (a new student inherits the last one's type until 3 recordings disagree), and History mixes everyone. Decided with the author 2026-10-07:
 ship the per-recording switch now, singer profiles next.
 
 **Shape:** a small `singers` table (name + voice group) and a `singer_id` on each session (Room
 migration v2 → v3 — v2 already stores the voice group per session, so existing rows can be
 assigned to an auto-created default singer). A picker before recording, hidden until a second
-singer exists so one-singer users never see it. Combined profile, History and progress filtered
+singer exists so one-singer users never see it. Held voice type, History and progress filtered
 per singer; the voice switch becomes the singer's own setting. Candidate paid feature
 ("Teacher mode": more than one singer).
 

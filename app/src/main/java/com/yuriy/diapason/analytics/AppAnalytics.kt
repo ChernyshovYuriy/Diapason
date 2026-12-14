@@ -106,6 +106,10 @@ object AppAnalytics {
         stepsCutShort: Int? = null,
         /** The take was finished because the singer left the screen with enough samples. */
         leftScreen: Boolean = false,
+        /** The voice type Results names ([com.yuriy.diapason.analyzer.VoiceTypeHold]): "mezzo_soprano". */
+        voiceTypeKey: String? = null,
+        /** This take changed the held voice type. */
+        voiceTypeChanged: Boolean = false,
     ) {
         val top = matches.getOrNull(0)
         val runnerUp = matches.getOrNull(1)
@@ -118,6 +122,10 @@ object AppAnalytics {
             readingKey?.let { str(PARAM_READING, it) }
             stepsCutShort?.let { long(PARAM_STEPS_CUT_SHORT, it.toLong()) }
             if (leftScreen) long(PARAM_LEFT_SCREEN, 1L)
+            voiceTypeKey?.let {
+                str(PARAM_VOICE_TYPE, it)
+                long(PARAM_VOICE_TYPE_CHANGED, if (voiceTypeChanged) 1L else 0L)
+            }
             long(PARAM_SCORE, (top?.score ?: 0).toLong())
             long(PARAM_MAX_SCORE, (top?.maxScore ?: 0).toLong())
             if (top != null && runnerUp != null) {
@@ -383,20 +391,6 @@ object AppAnalytics {
         }
     }
 
-    // ── Combined voice profile ───────────────────────────────────────────────
-
-    /**
-     * Results showed the reading combined from [sessionCount] recent sessions, [consistentCount]
-     * of which agree; [readingKey] as on `analysis_completed`.
-     */
-    fun combinedProfileViewed(sessionCount: Int, consistentCount: Int, readingKey: String?) {
-        logEvent(EVENT_COMBINED_PROFILE_VIEWED) {
-            long(PARAM_SESSION_COUNT, sessionCount.toLong())
-            long(PARAM_CONSISTENT_COUNT, consistentCount.toLong())
-            readingKey?.let { str(PARAM_READING, it) }
-        }
-    }
-
     // ── Microphone permission ────────────────────────────────────────────────
 
     /** The system microphone-permission dialog closed; [granted] is the answer. */
@@ -488,7 +482,6 @@ object AppAnalytics {
     private const val EVENT_VOICE_GROUP_SELECTED = "voice_group_selected"
     private const val EVENT_VOICE_GROUP_MISMATCH = "voice_group_mismatch"
     private const val EVENT_HISTORY_CHART_VIEWED = "history_chart_viewed"
-    private const val EVENT_COMBINED_PROFILE_VIEWED = "combined_profile_viewed"
     private const val EVENT_MIC_PERMISSION_RESULT = "mic_permission_result"
     private const val EVENT_PRIVACY_CONSENT_ACCEPTED = "privacy_consent_accepted"
     private const val EVENT_REMINDER_OPT_IN_SHOWN = "reminder_opt_in_shown"
@@ -523,9 +516,10 @@ object AppAnalytics {
     private const val PARAM_CANCELLED = "cancelled"
     private const val PARAM_SESSION_COUNT = "session_count"
     private const val PARAM_RANGE_TESTS_ONLY = "range_tests_only"
-    private const val PARAM_CONSISTENT_COUNT = "consistent_count"
     private const val PARAM_GRANTED = "granted"
     private const val PARAM_ACTION = "action"
+    private const val PARAM_VOICE_TYPE = "voice_type"
+    private const val PARAM_VOICE_TYPE_CHANGED = "voice_type_changed"
     private const val PARAM_TARGET = "target"
     private const val PARAM_PHASE = "phase"
     private const val PARAM_DETECTED_MIN_MIDI = "detected_min_midi"

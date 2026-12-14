@@ -68,4 +68,24 @@ class VoiceTypeReaderTest {
         assertEquals(matches.first().fach, reading.fachTypes.first())
         assertTrue(matches.first().fach.categoryRes in reading.familyRes)
     }
+
+    // ── fachTypesIn ───────────────────────────────────────────────────────────
+
+    @Test
+    fun `fachTypesIn lists the held family's best fits, even when another family leads`() {
+        val matches = listOf(
+            match(lyricSoprano, 12), match(lyricMezzo, 9), match(fach(R.string.fach_name_dramatic_mezzo_soprano), 8),
+            match(contralto, 7),
+        )
+        assertEquals(
+            listOf(lyricMezzo, fach(R.string.fach_name_dramatic_mezzo_soprano)),
+            VoiceTypeReader.fachTypesIn(matches, R.string.fach_category_mezzo_soprano),
+        )
+    }
+
+    @Test
+    fun `fachTypesIn is empty for a family not in the ranking`() {
+        val matches = listOf(match(lyricSoprano, 12))
+        assertEquals(emptyList<FachDefinition>(), VoiceTypeReader.fachTypesIn(matches, R.string.fach_category_bass))
+    }
 }

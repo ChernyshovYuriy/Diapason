@@ -295,7 +295,7 @@
     <string name="voice_check_keep_male">Keep Male</string>
     <string name="voice_check_keep_female">Keep Female</string>
     <string name="voice_check_discard">Discard this take</string>
-    <string name="results_reading_title">Your range fits</string>
+    <string name="results_voice_type_title">Your voice type</string>
     <string name="results_reading_between_format">Between %1$s and %2$s</string>
     <string name="results_this_recording_format">This recording: %1$s</string>
     <string name="results_fach_types_title">Fach types with similar ranges</string>
@@ -303,15 +303,12 @@
     <string name="results_chart_you">You</string>
     <string name="results_chart_legend_typical">Typical comfortable range</string>
     <string name="results_chart_cd_format">Your comfortable range, %1$s to %2$s, drawn against the typical ranges of %3$s.</string>
-    <plurals name="results_profile_based_on">
-        <item quantity="one">Combined from your last %1$d recording</item>
-        <item quantity="other">Combined from your last %1$d recordings</item>
-    </plurals>
     <plurals name="results_profile_consistency">
         <item quantity="one">%1$d of %2$d recordings agrees</item>
         <item quantity="other">%1$d of %2$d recordings agree</item>
     </plurals>
-    <string name="results_profile_note">Uses up to 5 recordings from the last 30 days, so one unusual take doesn\'t change your result.</string>
+    <string name="results_voice_type_changed_format">Changed from %1$s: your recent recordings agree on this.</string>
+    <string name="results_voice_type_note">It changes only when 3 of your last 5 recordings agree on another voice type, so one unusual take doesn\'t change it.</string>
 
     <!-- Recording gate: progress toward the sample minimum, early-Stop prompt -->
     <plurals name="analyze_status_keep_singing">

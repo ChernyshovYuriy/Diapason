@@ -7,10 +7,10 @@ import com.yuriy.diapason.MainApp
 import com.yuriy.diapason.R
 import com.yuriy.diapason.ReviewHelper
 import com.yuriy.diapason.analytics.AppAnalytics
-import com.yuriy.diapason.analyzer.CombinedVoiceProfile
 import com.yuriy.diapason.analyzer.FachClassifier
 import com.yuriy.diapason.analyzer.FachDefinition
 import com.yuriy.diapason.analyzer.FachMatch
+import com.yuriy.diapason.analyzer.HeldVoiceType
 import com.yuriy.diapason.analyzer.RangeTest
 import com.yuriy.diapason.analyzer.RangeTestRun
 import com.yuriy.diapason.analyzer.RecordingGate
@@ -19,7 +19,7 @@ import com.yuriy.diapason.analyzer.VoiceAnalyzerStrings
 import com.yuriy.diapason.analyzer.VoiceGroupCheck
 import com.yuriy.diapason.analyzer.VoiceGroupChoice
 import com.yuriy.diapason.analyzer.VoiceProfile
-import com.yuriy.diapason.analyzer.VoiceProfileAggregator
+import com.yuriy.diapason.analyzer.VoiceTypeHold
 import com.yuriy.diapason.analyzer.VoiceTypeReader
 import com.yuriy.diapason.data.RecordingKind
 import com.yuriy.diapason.data.SessionRecord
@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 
 private const val TAG = "AnalyzeViewModel"
 
@@ -98,7 +99,13 @@ sealed interface AnalyzeUiState {
     /** Full analysis result ready — navigate to ResultsScreen */
     data class ResultReady(
         val profile: VoiceProfile,
-        val matches: List<FachMatch>
+        val matches: List<FachMatch>,
+        /**
+         * The voice type Results names, held across this singer's recent recordings
+         * ([VoiceTypeHold]), this take included. Null when earlier sessions couldn't be read;
+         * Results then names this take's best family.
+         */
+        val voiceType: HeldVoiceType? = null,
     ) : AnalyzeUiState
 }
 
@@ -154,18 +161,25 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     /** Unanswered can't reach a recording (Start asks first); treat it as "Not sure" if it does. */
     private val effectiveChoice: VoiceGroupChoice get() = _voiceChoice.value ?: VoiceGroupChoice.UNSURE
 
-    /**
-     * The last [VoiceProfileAggregator.MAX_SESSIONS] sessions combined into one profile,
-     * refreshed after every saved analysis; null until at least two recent sessions exist.
-     */
-    private val _combinedProfile = MutableStateFlow<CombinedVoiceProfile?>(null)
-    val combinedProfile: StateFlow<CombinedVoiceProfile?> = _combinedProfile.asStateFlow()
-
-    /** Saved sessions of any voice choice, refreshed with [combinedProfile]. */
+    /** Saved sessions of any voice choice, refreshed after every save ([refreshSavedSessions]). */
     private val _savedSessionCount = MutableStateFlow(0)
     val savedSessionCount: StateFlow<Int> = _savedSessionCount.asStateFlow()
 
+    /** Every saved session, as last read by [refreshSavedSessions]; null until the first read. */
+    @Volatile
+    private var savedSessions: List<SessionRecord>? = null
+
+    /**
+     * Takes finished but not yet confirmed saved. Kept apart from [savedSessions] so a read
+     * that lands between a take and its save can't drop it: a finished take computes its held
+     * voice type at once, against both.
+     */
+    private val unsavedTakes = CopyOnWriteArrayList<SessionRecord>()
+
     init {
+        // Loaded up front so the first take of a launch is held against earlier sessions.
+        viewModelScope.launch(Dispatchers.IO) { refreshSavedSessions() }
+
         analyzer.onPitchDetected = { hz, noteName ->
             var gateJustReached = false
             _uiState.update { current ->
@@ -442,6 +456,32 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         val matches = FachClassifier.classify(profile, voiceGroup)
         val topMatch = matches.firstOrNull()
         val topFachKey = topMatch?.let { fachKeyOf(it.fach) }
+        // Built now, saved below: the held voice type must include this take, and the save
+        // runs later on IO.
+        val record = SessionRecord(
+            id = UUID.randomUUID().toString(),
+            timestampMs = System.currentTimeMillis(),
+            durationSeconds = profile.durationSeconds,
+            detectedMinHz = profile.detectedMinHz,
+            detectedMaxHz = profile.detectedMaxHz,
+            comfortableLowHz = profile.comfortableLowHz,
+            comfortableHighHz = profile.comfortableHighHz,
+            passaggioHz = profile.estimatedPassaggioHz,
+            sampleCount = profile.sampleCount,
+            // topFachKey is the resource entry name ("fach_name_lyric_soprano") rather than
+            // the translated string so the DB value is locale-independent. HistoryScreen
+            // resolves it back to the display language at read time.
+            topFachKey = topFachKey,
+            topFachScore = topMatch?.score,
+            topFachMaxScore = topMatch?.maxScore,
+            isPartial = false,
+            voiceGroupChoice = voiceChoice,
+            recordingKind = if (currentFlow == AppAnalytics.Flow.RangeTest) RecordingKind.RANGE_TEST else RecordingKind.FREE,
+        )
+        val voiceType = heldVoiceTypeWith(record)
+        // Counted at once, so a take finished before this save lands is still held against it.
+        unsavedTakes += record
+
         AppAnalytics.analysisCompleted(
             flow = currentFlow,
             profile = profile,
@@ -451,9 +491,11 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
             readingKey = VoiceTypeReader.read(matches)?.familyRes?.mapNotNull { familyKeyOf(it) }?.joinToString("|"),
             stepsCutShort = rangeTestRun?.stepsCutShort,
             leftScreen = finishedOffScreen,
+            voiceTypeKey = voiceType?.let { familyKeyOf(it.familyRes) },
+            voiceTypeChanged = voiceType?.previousFamilyRes != null,
         )
 
-        val result = AnalyzeUiState.ResultReady(profile = profile, matches = matches)
+        val result = AnalyzeUiState.ResultReady(profile = profile, matches = matches, voiceType = voiceType)
         _lastResult.value = result // persist across back-navigation
         _uiState.value = result
 
@@ -468,34 +510,14 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         }
 
         // ── Persist session to local database ─────────────────────────────
-        // Read now: the save runs later, and a new recording may have started by then.
-        val recordingKind = if (currentFlow == AppAnalytics.Flow.RangeTest) RecordingKind.RANGE_TEST else RecordingKind.FREE
         viewModelScope.launch(Dispatchers.IO) {
-            val record = SessionRecord(
-                id = UUID.randomUUID().toString(),
-                timestampMs = System.currentTimeMillis(),
-                durationSeconds = profile.durationSeconds,
-                detectedMinHz = profile.detectedMinHz,
-                detectedMaxHz = profile.detectedMaxHz,
-                comfortableLowHz = profile.comfortableLowHz,
-                comfortableHighHz = profile.comfortableHighHz,
-                passaggioHz = profile.estimatedPassaggioHz,
-                sampleCount = profile.sampleCount,
-                // topFachKey is the resource entry name ("fach_name_lyric_soprano") rather than
-                // the translated string so the DB value is locale-independent. HistoryScreen
-                // resolves it back to the display language at read time.
-                topFachKey = topFachKey,
-                topFachScore = topMatch?.score,
-                topFachMaxScore = topMatch?.maxScore,
-                isPartial = false,
-                voiceGroupChoice = voiceChoice,
-                recordingKind = recordingKind,
-            )
             runCatching { repository.save(record) }
                 .onSuccess { AppLogger.i("$TAG Session saved: ${record.topFachKey} (${record.id})") }
                 .onFailure { AppLogger.e("$TAG Failed to save session", it) }
-            // After the save, so the session just recorded is part of the combination.
-            refreshCombinedProfile()
+            refreshSavedSessions()
+            // After the read that includes it — or for good when it couldn't be saved, so the
+            // voice type stays what History can show.
+            unsavedTakes -= record
         }
     }
 
@@ -505,7 +527,7 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
      * switch is per recording, so flipping it usually means a different singer is about
      * to sing (a teacher's next student), and re-ranking the previous take would put that
      * student's result in the wrong half of the table — and contradict their History row.
-     * The combined profile does switch to sessions recorded with the new choice.
+     * The next take's voice type is held over sessions recorded with the new choice.
      */
     fun setVoiceChoice(choice: VoiceGroupChoice, source: AppAnalytics.VoiceGroupSource) {
         // A "Keep" answer belongs to the singer it was given for; a different choice
@@ -514,25 +536,32 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         voiceGroupPreferences.choice = choice
         _voiceChoice.value = choice
         AppAnalytics.voiceGroupSelected(choice.group, source)
-        viewModelScope.launch(Dispatchers.IO) { refreshCombinedProfile() }
     }
 
-    private suspend fun refreshCombinedProfile() {
-        val choice = effectiveChoice
-        runCatching {
-            val all = repository.getAll()
-            _savedSessionCount.value = all.size
-            VoiceProfileAggregator.combine(
-                // Same choice only: with a per-recording switch, a session recorded as the
-                // other voice group is most likely a different singer on the same phone.
-                // Same kind as the latest too: range tests combine only with range tests.
-                sessions = all.recordedWith(choice).comparableWithLatest().map { it.toTimedProfile() },
-                nowMs = System.currentTimeMillis(),
-                group = choice.group,
-            )
-        }
-            .onSuccess { _combinedProfile.value = it }
-            .onFailure { AppLogger.e("$TAG Failed to combine recent sessions", it) }
+    /**
+     * The voice type to name after [take]: held over the sessions recorded with its voice
+     * choice and of its kind ([recordedWith], [comparableWithLatest]), [take] included. Null
+     * when earlier sessions haven't been read — better to name this take's family than to
+     * restart the hold from it.
+     */
+    private fun heldVoiceTypeWith(take: SessionRecord): HeldVoiceType? {
+        val saved = savedSessions ?: return null
+        val choice = take.voiceGroupChoice ?: return null
+        return VoiceTypeHold.hold(
+            takes = (saved + unsavedTakes + take).distinctBy { it.id }
+                .recordedWith(choice).comparableWithLatest().map { it.toTimedProfile() },
+            nowMs = take.timestampMs,
+            group = choice.group,
+        )
+    }
+
+    private suspend fun refreshSavedSessions() {
+        runCatching { repository.getAll() }
+            .onSuccess {
+                savedSessions = it
+                _savedSessionCount.value = it.size
+            }
+            .onFailure { AppLogger.e("$TAG Failed to read saved sessions", it) }
     }
 
     fun resetToIdle() {

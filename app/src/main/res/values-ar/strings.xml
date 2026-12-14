@@ -269,7 +269,7 @@
     <string name="voice_check_keep_male">إبقاء الصوت الرجالي</string>
     <string name="voice_check_keep_female">إبقاء الصوت النسائي</string>
     <string name="voice_check_discard">تجاهل هذا التسجيل</string>
-    <string name="results_reading_title">مدى صوتك يناسب</string>
+    <string name="results_voice_type_title">نوع صوتك</string>
     <string name="results_reading_between_format">بين %1$s و%2$s</string>
     <string name="results_this_recording_format">هذا التسجيل: %1$s</string>
     <string name="results_fach_types_title">أنواع الفاخ ذات المدى المشابه</string>
@@ -277,14 +277,6 @@
     <string name="results_chart_you">أنت</string>
     <string name="results_chart_legend_typical">المدى المريح المعتاد</string>
     <string name="results_chart_cd_format">مداك المريح، من %1$s إلى %2$s، مقارنةً بالمدى المعتاد لـ %3$s.</string>
-    <plurals name="results_profile_based_on">
-        <item quantity="zero">مُجمَّع من آخر %1$d تسجيل لك</item>
-        <item quantity="one">مُجمَّع من آخر تسجيل واحد لك</item>
-        <item quantity="two">مُجمَّع من آخر تسجيلَين لك</item>
-        <item quantity="few">مُجمَّع من آخر %1$d تسجيلات لك</item>
-        <item quantity="many">مُجمَّع من آخر %1$d تسجيلًا لك</item>
-        <item quantity="other">مُجمَّع من آخر %1$d تسجيل لك</item>
-    </plurals>
     <!-- Label form ("agreeing recordings: k of n") avoids verb/number agreement for every k. -->
     <plurals name="results_profile_consistency">
         <item quantity="zero">التسجيلات المتوافقة: %1$d من %2$d</item>
@@ -294,7 +286,8 @@
         <item quantity="many">التسجيلات المتوافقة: %1$d من %2$d</item>
         <item quantity="other">التسجيلات المتوافقة: %1$d من %2$d</item>
     </plurals>
-    <string name="results_profile_note">يستخدم حتى 5 تسجيلات من آخر 30 يومًا، حتى لا يغيّر تسجيلٌ غير معتاد واحد نتيجتك.</string>
+    <string name="results_voice_type_changed_format">كان سابقًا %1$s: تتفق تسجيلاتك الأخيرة على هذا النوع.</string>
+    <string name="results_voice_type_note">لا يتغيّر إلا عندما تتفق 3 من آخر 5 تسجيلات على نوع صوت آخر، حتى لا يغيّره تسجيلٌ غير معتاد واحد.</string>
 
     <!-- Recording gate: progress toward the sample minimum, early-Stop prompt -->
     <plurals name="analyze_status_keep_singing">

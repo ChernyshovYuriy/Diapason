@@ -293,7 +293,7 @@
     <string name="voice_check_keep_male">Manter voz masculina</string>
     <string name="voice_check_keep_female">Manter voz feminina</string>
     <string name="voice_check_discard">Descartar esta gravação</string>
-    <string name="results_reading_title">Sua extensão combina com</string>
+    <string name="results_voice_type_title">Seu tipo de voz</string>
     <string name="results_reading_between_format">Entre %1$s e %2$s</string>
     <string name="results_this_recording_format">Esta gravação: %1$s</string>
     <string name="results_fach_types_title">Fach com extensões parecidas</string>
@@ -301,17 +301,13 @@
     <string name="results_chart_you">Você</string>
     <string name="results_chart_legend_typical">Faixa confortável típica</string>
     <string name="results_chart_cd_format">Sua faixa confortável, de %1$s a %2$s, comparada às extensões típicas de %3$s.</string>
-    <plurals name="results_profile_based_on">
-        <item quantity="one">Combinado a partir da sua última gravação (%1$d)</item>
-        <item quantity="other">Combinado a partir das suas últimas %1$d gravações</item>
-        <item quantity="many">Combinado a partir das suas últimas %1$d gravações</item>
-    </plurals>
     <plurals name="results_profile_consistency">
         <item quantity="one">%1$d de %2$d gravações concorda</item>
         <item quantity="other">%1$d de %2$d gravações concordam</item>
         <item quantity="many">%1$d de %2$d gravações concordam</item>
     </plurals>
-    <string name="results_profile_note">Usa até 5 gravações dos últimos 30 dias, para que uma gravação atípica não altere o seu resultado.</string>
+    <string name="results_voice_type_changed_format">Antes era %1$s: suas gravações recentes concordam com este.</string>
+    <string name="results_voice_type_note">Só muda quando 3 das suas últimas 5 gravações concordam com outro tipo de voz, para que uma gravação atípica não o altere.</string>
 
     <!-- Recording gate: progress toward the sample minimum, early-Stop prompt -->
     <plurals name="analyze_status_keep_singing">

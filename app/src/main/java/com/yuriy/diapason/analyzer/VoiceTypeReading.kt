@@ -58,6 +58,20 @@ object VoiceTypeReader {
         return VoiceTypeReading(familyRes, fachTypes)
     }
 
+    /**
+     * The Fach types of [familyRes] that fit this take's range best: within
+     * [COMPATIBLE_POINTS] of the family's best, at most [MAX_FACH_TYPES], best first. Used
+     * under the held voice type, which may not be this take's own best family.
+     */
+    fun fachTypesIn(matches: List<FachMatch>, familyRes: Int): List<FachDefinition> {
+        val inFamily = matches.filter { it.fach.categoryRes == familyRes }
+        val best = inFamily.firstOrNull() ?: return emptyList()
+        return inFamily
+            .filter { it.score >= best.score - COMPATIBLE_POINTS }
+            .take(MAX_FACH_TYPES)
+            .map { it.fach }
+    }
+
     /** [ALL_FACH] runs from the highest voice to the lowest within each group. */
     private fun tableOrder(fach: FachDefinition): Int = ALL_FACH.indexOf(fach)
 }

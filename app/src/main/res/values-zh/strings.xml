@@ -292,7 +292,7 @@
     <string name="voice_check_keep_male">保留男声</string>
     <string name="voice_check_keep_female">保留女声</string>
     <string name="voice_check_discard">放弃这段录音</string>
-    <string name="results_reading_title">你的音域符合</string>
+    <string name="results_voice_type_title">你的声部</string>
     <string name="results_reading_between_format">介于%1$s和%2$s之间</string>
     <string name="results_this_recording_format">本次录音：%1$s</string>
     <string name="results_fach_types_title">音域相近的 Fach 类型</string>
@@ -300,13 +300,11 @@
     <string name="results_chart_you">你</string>
     <string name="results_chart_legend_typical">典型舒适音域</string>
     <string name="results_chart_cd_format">你的舒适音域为 %1$s 至 %2$s，与以下声部的典型音域对比：%3$s。</string>
-    <plurals name="results_profile_based_on">
-        <item quantity="other">综合了你最近的 %1$d 次录音</item>
-    </plurals>
     <plurals name="results_profile_consistency">
         <item quantity="other">%2$d 次录音中有 %1$d 次一致</item>
     </plurals>
-    <string name="results_profile_note">使用最近 30 天内最多 5 次录音，因此单次异常的录音不会改变你的结果。</string>
+    <string name="results_voice_type_changed_format">之前是%1$s：你最近的录音一致指向这个声部。</string>
+    <string name="results_voice_type_note">只有当你最近 5 次录音中有 3 次一致指向另一个声部时才会改变，因此单次异常的录音不会改变它。</string>
 
     <!-- Recording gate: progress toward the sample minimum, early-Stop prompt -->
     <plurals name="analyze_status_keep_singing">

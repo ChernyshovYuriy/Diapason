@@ -293,7 +293,7 @@
     <string name="voice_check_keep_male">Garder la voix masculine</string>
     <string name="voice_check_keep_female">Garder la voix féminine</string>
     <string name="voice_check_discard">Supprimer cet enregistrement</string>
-    <string name="results_reading_title">Votre étendue correspond à</string>
+    <string name="results_voice_type_title">Votre type de voix</string>
     <string name="results_reading_between_format">Entre %1$s et %2$s</string>
     <string name="results_this_recording_format">Cet enregistrement : %1$s</string>
     <string name="results_fach_types_title">Types de Fach aux étendues proches</string>
@@ -301,17 +301,13 @@
     <string name="results_chart_you">Vous</string>
     <string name="results_chart_legend_typical">Zone confortable typique</string>
     <string name="results_chart_cd_format">Votre zone confortable, de %1$s à %2$s, comparée aux étendues typiques : %3$s.</string>
-    <plurals name="results_profile_based_on">
-        <item quantity="one">Combiné à partir de votre dernier enregistrement (%1$d)</item>
-        <item quantity="other">Combiné à partir de vos %1$d derniers enregistrements</item>
-        <item quantity="many">Combiné à partir de vos %1$d derniers enregistrements</item>
-    </plurals>
     <plurals name="results_profile_consistency">
         <item quantity="one">%1$d enregistrement sur %2$d concorde</item>
         <item quantity="other">%1$d enregistrements sur %2$d concordent</item>
         <item quantity="many">%1$d enregistrements sur %2$d concordent</item>
     </plurals>
-    <string name="results_profile_note">Utilise jusqu\'à 5 enregistrements des 30 derniers jours : une prise inhabituelle ne change pas votre résultat.</string>
+    <string name="results_voice_type_changed_format">Auparavant %1$s : vos derniers enregistrements s’accordent sur celui-ci.</string>
+    <string name="results_voice_type_note">Il ne change que si 3 de vos 5 derniers enregistrements s’accordent sur un autre type de voix : une prise inhabituelle ne le change pas.</string>
 
     <!-- Recording gate: progress toward the sample minimum, early-Stop prompt -->
     <plurals name="analyze_status_keep_singing">

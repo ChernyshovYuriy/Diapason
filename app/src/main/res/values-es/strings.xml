@@ -293,7 +293,7 @@
     <string name="voice_check_keep_male">Mantener voz masculina</string>
     <string name="voice_check_keep_female">Mantener voz femenina</string>
     <string name="voice_check_discard">Descartar esta grabación</string>
-    <string name="results_reading_title">Tu rango encaja con</string>
+    <string name="results_voice_type_title">Tu tipo de voz</string>
     <string name="results_reading_between_format">Entre %1$s y %2$s</string>
     <string name="results_this_recording_format">Esta grabación: %1$s</string>
     <string name="results_fach_types_title">Fach con rangos similares</string>
@@ -301,17 +301,13 @@
     <string name="results_chart_you">Tú</string>
     <string name="results_chart_legend_typical">Rango cómodo típico</string>
     <string name="results_chart_cd_format">Tu rango cómodo, de %1$s a %2$s, comparado con los rangos típicos de %3$s.</string>
-    <plurals name="results_profile_based_on">
-        <item quantity="one">Combinado a partir de tu última grabación (%1$d)</item>
-        <item quantity="other">Combinado a partir de tus últimas %1$d grabaciones</item>
-        <item quantity="many">Combinado a partir de tus últimas %1$d grabaciones</item>
-    </plurals>
     <plurals name="results_profile_consistency">
         <item quantity="one">%1$d de %2$d grabaciones coincide</item>
         <item quantity="other">%1$d de %2$d grabaciones coinciden</item>
         <item quantity="many">%1$d de %2$d grabaciones coinciden</item>
     </plurals>
-    <string name="results_profile_note">Usa hasta 5 grabaciones de los últimos 30 días, para que una toma inusual no cambie tu resultado.</string>
+    <string name="results_voice_type_changed_format">Antes era %1$s: tus últimas grabaciones coinciden en este.</string>
+    <string name="results_voice_type_note">Solo cambia cuando 3 de tus últimas 5 grabaciones coinciden en otro tipo de voz, para que una toma inusual no lo cambie.</string>
 
     <!-- Recording gate: progress toward the sample minimum, early-Stop prompt -->
     <plurals name="analyze_status_keep_singing">

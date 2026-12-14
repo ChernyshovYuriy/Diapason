@@ -2,6 +2,8 @@ package com.yuriy.diapason.ui.screens.analyze
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.yuriy.diapason.MainApp
+import com.yuriy.diapason.R
 import com.yuriy.diapason.analytics.AppAnalytics
 import com.yuriy.diapason.analyzer.ALL_FACH
 import com.yuriy.diapason.analyzer.FachClassifier
@@ -14,6 +16,7 @@ import com.yuriy.diapason.analyzer.VoiceProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -691,6 +694,79 @@ class AnalyzeViewModelTest {
 
         assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
         assertNull(viewModel.voiceChoice.value)
+    }
+
+    // ── Held voice type ───────────────────────────────────────────────────────
+    //
+    // Results names the voice type held across recent recordings (VoiceTypeHold): one take
+    // elsewhere doesn't change it, three of the last five do.
+
+    private val lyricTenorTake = ALL_FACH.first { it.nameRes == R.string.fach_name_lyric_tenor }.let {
+        VoiceProfile(it.rangeMinHz, it.rangeMaxHz, it.tessituraMinHz, it.tessituraMaxHz, it.passaggioHz, 120, 40f)
+    }
+
+    /**
+     * Empties the session database — shared by every test in this JVM — and waits for the
+     * ViewModel's first read of it, then starts that read from none too.
+     */
+    private fun startWithNoSavedSessions() {
+        val repository = ApplicationProvider.getApplicationContext<MainApp>().sessionRepository
+        runBlocking { repository.getAll().forEach { repository.deleteById(it.id) } }
+        val field = AnalyzeViewModel::class.java.getDeclaredField("savedSessions")
+        field.isAccessible = true
+        val deadline = System.currentTimeMillis() + 5_000
+        while (field.get(viewModel) == null && System.currentTimeMillis() < deadline) Thread.sleep(10)
+        field.set(viewModel, emptyList<Any>())
+    }
+
+    private fun lastVoiceType() = (viewModel.uiState.value as AnalyzeUiState.ResultReady).voiceType!!
+
+    @Test
+    fun `the first take names its own family`() {
+        startWithNoSavedSessions()
+
+        recordAsMale(baritoneTake)
+
+        assertEquals(R.string.fach_category_baritone, lastVoiceType().familyRes)
+        assertEquals(1, lastVoiceType().recent)
+    }
+
+    @Test
+    fun `one take elsewhere keeps the voice type`() {
+        startWithNoSavedSessions()
+        recordAsMale(baritoneTake)
+        recordAsMale(baritoneTake)
+
+        recordAsMale(lyricTenorTake)
+
+        assertEquals(R.string.fach_category_baritone, lastVoiceType().familyRes)
+        assertEquals(2, lastVoiceType().agreeing)
+        assertEquals(3, lastVoiceType().recent)
+        assertNull(lastVoiceType().previousFamilyRes)
+    }
+
+    @Test
+    fun `three takes elsewhere change the voice type and say from what`() {
+        startWithNoSavedSessions()
+        recordAsMale(baritoneTake)
+        repeat(2) { recordAsMale(lyricTenorTake) }
+        assertEquals(R.string.fach_category_baritone, lastVoiceType().familyRes)
+
+        recordAsMale(lyricTenorTake)
+
+        assertEquals(R.string.fach_category_tenor, lastVoiceType().familyRes)
+        assertEquals(R.string.fach_category_baritone, lastVoiceType().previousFamilyRes)
+    }
+
+    @Test
+    fun `takes recorded with another voice choice don't count`() {
+        startWithNoSavedSessions()
+        repeat(3) { recordAsMale(baritoneTake) }
+        viewModel.setVoiceChoice(VoiceGroupChoice.UNSURE, AppAnalytics.VoiceGroupSource.Change)
+
+        viewModel.onProfileReady(lyricTenorTake)
+
+        assertEquals(1, lastVoiceType().recent)
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

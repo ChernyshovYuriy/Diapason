@@ -269,7 +269,7 @@
     <string name="voice_check_keep_male">نگه داشتن صدای مردانه</string>
     <string name="voice_check_keep_female">نگه داشتن صدای زنانه</string>
     <string name="voice_check_discard">حذف این ضبط</string>
-    <string name="results_reading_title">گستره صدای شما نزدیک است به</string>
+    <string name="results_voice_type_title">نوع صدای شما</string>
     <string name="results_reading_between_format">بین %1$s و %2$s</string>
     <string name="results_this_recording_format">این ضبط: %1$s</string>
     <string name="results_fach_types_title">گونه‌های فاخ با گستره مشابه</string>
@@ -277,15 +277,12 @@
     <string name="results_chart_you">شما</string>
     <string name="results_chart_legend_typical">گستره راحت معمول</string>
     <string name="results_chart_cd_format">گستره راحت شما، از %1$s تا %2$s، در مقایسه با گستره‌های معمول %3$s.</string>
-    <plurals name="results_profile_based_on">
-        <item quantity="one">ترکیب‌شده از %1$d ضبط اخیر شما</item>
-        <item quantity="other">ترکیب‌شده از %1$d ضبط اخیر شما</item>
-    </plurals>
     <plurals name="results_profile_consistency">
         <item quantity="one">%1$d از %2$d ضبط هم‌خوانی دارد</item>
         <item quantity="other">%1$d از %2$d ضبط هم‌خوانی دارند</item>
     </plurals>
-    <string name="results_profile_note">از حداکثر ۵ ضبط در ۳۰ روز گذشته استفاده می‌کند، تا یک اجرای غیرعادی نتیجه شما را تغییر ندهد.</string>
+    <string name="results_voice_type_changed_format">قبلاً %1$s بود: ضبط‌های اخیر شما بر این یکی توافق دارند.</string>
+    <string name="results_voice_type_note">فقط وقتی تغییر می‌کند که ۳ ضبط از ۵ ضبط آخر شما بر نوع صدای دیگری توافق کنند، تا یک اجرای غیرعادی آن را تغییر ندهد.</string>
 
     <!-- Recording gate: progress toward the sample minimum, early-Stop prompt -->
     <plurals name="analyze_status_keep_singing">

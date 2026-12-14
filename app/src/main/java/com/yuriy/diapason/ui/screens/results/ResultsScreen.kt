@@ -75,10 +75,10 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.yuriy.diapason.R
 import com.yuriy.diapason.analytics.AppAnalytics
-import com.yuriy.diapason.analyzer.CombinedVoiceProfile
 import com.yuriy.diapason.analyzer.FachClassifier
 import com.yuriy.diapason.analyzer.FachDefinition
 import com.yuriy.diapason.analyzer.FachMatch
+import com.yuriy.diapason.analyzer.HeldVoiceType
 import com.yuriy.diapason.analyzer.VoiceFamilyRanges
 import com.yuriy.diapason.analyzer.VoiceProfile
 import com.yuriy.diapason.analyzer.VoiceTypeReader
@@ -115,7 +115,8 @@ private fun shareResult(
 fun ResultsScreen(
     profile: VoiceProfile,
     matches: List<FachMatch>,
-    combinedProfile: CombinedVoiceProfile? = null,
+    /** The voice type held across recent recordings; null names this take's best family. */
+    voiceType: HeldVoiceType? = null,
     savedSessionCount: Int = 0,
     onBack: () -> Unit,
     onAnalyzeAgain: () -> Unit,
@@ -131,27 +132,14 @@ fun ResultsScreen(
     val resources = LocalResources.current
     val topMatch = matches.firstOrNull()
     val reading = remember(matches) { VoiceTypeReader.read(matches) }
-    // Several recordings say more than one: when they exist they lead, this take alongside.
-    val headline = combinedProfile?.reading ?: reading
+    // The voice type leads, held across recent recordings; this take's own reading goes under it.
+    val familyRes = voiceType?.familyRes ?: topMatch?.fach?.categoryRes
     val families = remember(matches) {
         VoiceFamilyRanges.of(matches.map { it.fach.voiceGroup }.distinct().singleOrNull())
     }
     val topFachKey = remember(topMatch) {
         topMatch?.let {
             runCatching { resources.getResourceEntryName(it.fach.nameRes) }.getOrNull()
-        }
-    }
-
-    // What a returning singer is shown as "their" voice — does the combined card get seen?
-    LaunchedEffect(Unit) {
-        combinedProfile?.let { combined ->
-            AppAnalytics.combinedProfileViewed(
-                sessionCount = combined.sessionCount,
-                consistentCount = combined.consistentCount,
-                readingKey = combined.reading.familyRes.mapNotNull { res ->
-                    runCatching { resources.getResourceEntryName(res).removePrefix("fach_category_") }.getOrNull()
-                }.joinToString("|"),
-            )
         }
     }
 
@@ -169,7 +157,7 @@ fun ResultsScreen(
 
     val shareText = stringResource(
         R.string.share_text,
-        headline?.let { familyLabel(it) } ?: stringResource(R.string.share_unknown_voice_type),
+        familyRes?.let { stringResource(it) } ?: stringResource(R.string.share_unknown_voice_type),
         FachClassifier.hzToNoteName(profile.detectedMinHz),
         FachClassifier.hzToNoteName(profile.detectedMaxHz),
         FachClassifier.hzToNoteName(profile.comfortableLowHz),
@@ -218,12 +206,13 @@ fun ResultsScreen(
         ) {
             Spacer(Modifier.height(8.dp))
 
-            // ── Voice-type reading (hero card) ────────────────────────────
-            headline?.let {
-                VoiceReadingCard(
-                    reading = it,
-                    combined = combinedProfile,
-                    thisRecording = reading.takeIf { combinedProfile != null },
+            // ── Voice type (hero card) ────────────────────────────────────
+            familyRes?.let {
+                VoiceTypeCard(
+                    familyRes = it,
+                    voiceType = voiceType,
+                    thisRecording = reading,
+                    fachTypes = VoiceTypeReader.fachTypesIn(matches, it),
                     onOpenFach = { fach ->
                         AppAnalytics.resultNextStep(AppAnalytics.NextStep.VoiceType, topFachKey)
                         onOpenVoiceType(fach.nameRes)
@@ -357,11 +346,18 @@ private fun ShareButton(onClick: () -> Unit) {
  * verdict (see [VoiceTypeReader]). With [combined], the reading is from several recordings
  * and [thisRecording] shows the take just made.
  */
+/**
+ * "Your voice type", the way a teacher would say it: one family, held across recent
+ * recordings ([com.yuriy.diapason.analyzer.VoiceTypeHold]), with how many of them agree,
+ * what this recording alone said when that differs, and the Fach types of that family that
+ * fit the range.
+ */
 @Composable
-private fun VoiceReadingCard(
-    reading: VoiceTypeReading,
-    combined: CombinedVoiceProfile?,
+private fun VoiceTypeCard(
+    familyRes: Int,
+    voiceType: HeldVoiceType?,
     thisRecording: VoiceTypeReading?,
+    fachTypes: List<FachDefinition>,
     onOpenFach: (FachDefinition) -> Unit,
 ) {
     val onCard = MaterialTheme.colorScheme.onPrimaryContainer
@@ -374,70 +370,73 @@ private fun VoiceReadingCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(R.string.results_reading_title),
+                text = stringResource(R.string.results_voice_type_title),
                 style = MaterialTheme.typography.labelMedium,
                 color = onCard.copy(alpha = 0.7f)
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = familyLabel(reading),
+                text = stringResource(familyRes),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = onCard,
                 textAlign = TextAlign.Center
             )
 
-            if (combined != null) {
-                Spacer(Modifier.height(6.dp))
+            val details = buildList {
+                if (voiceType != null && voiceType.recent > 1) {
+                    // Quantity follows the agreeing count — it's the verb's subject, and it
+                    // can be 1 even though the total is at least 2.
+                    add(
+                        pluralStringResource(
+                            R.plurals.results_profile_consistency,
+                            voiceType.agreeing,
+                            voiceType.agreeing,
+                            voiceType.recent,
+                        )
+                    )
+                }
+                voiceType?.previousFamilyRes?.let {
+                    add(stringResource(R.string.results_voice_type_changed_format, stringResource(it)))
+                }
+                if (thisRecording != null && thisRecording.familyRes != listOf(familyRes)) {
+                    add(stringResource(R.string.results_this_recording_format, familyLabel(thisRecording)))
+                }
+            }
+            if (details.isNotEmpty()) Spacer(Modifier.height(6.dp))
+            details.forEach {
                 Text(
-                    text = pluralStringResource(
-                        R.plurals.results_profile_based_on,
-                        combined.sessionCount,
-                        combined.sessionCount
-                    ) + " · " + pluralStringResource(
-                        // Quantity follows the agreeing count — it's the verb's subject, and
-                        // it can be 0 or 1 even though the total is always at least 2.
-                        R.plurals.results_profile_consistency,
-                        combined.consistentCount,
-                        combined.consistentCount,
-                        combined.sessionCount
-                    ),
+                    text = it,
                     style = MaterialTheme.typography.bodySmall,
                     color = onCard.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center
                 )
-                thisRecording?.let {
-                    Text(
-                        text = stringResource(R.string.results_this_recording_format, familyLabel(it)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onCard.copy(alpha = 0.85f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.results_profile_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = onCard.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
             }
-
-            Spacer(Modifier.height(14.dp))
             Text(
-                text = stringResource(R.string.results_fach_types_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = onCard.copy(alpha = 0.7f)
+                text = stringResource(R.string.results_voice_type_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = onCard.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                reading.fachTypes.forEach { fach ->
-                    SuggestionChip(
-                        onClick = { onOpenFach(fach) },
-                        label = { Text(stringResource(fach.nameRes)) }
-                    )
+
+            if (fachTypes.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = stringResource(R.string.results_fach_types_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = onCard.copy(alpha = 0.7f)
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    fachTypes.forEach { fach ->
+                        SuggestionChip(
+                            onClick = { onOpenFach(fach) },
+                            label = { Text(stringResource(fach.nameRes)) }
+                        )
+                    }
                 }
             }
         }

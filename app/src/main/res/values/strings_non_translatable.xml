@@ -234,7 +234,9 @@
         <item>Vladimir Paschchenko</item>
         <item>Leonid Kharitonov</item>
     </string-array>
-    <string name="share_app_link" translatable="false">https://play.google.com/store/apps/details?id=com.yuriy.diapason</string>
+    <!-- Tagged so installs from shared results show in Firebase as traffic_source.source = app_share
+         (medium = result) instead of an untraceable "(direct)". See ANALYTICS.md, "Install attribution". -->
+    <string name="share_app_link" translatable="false" formatted="false">https://play.google.com/store/apps/details?id=com.yuriy.diapason&amp;referrer=utm_source%3Dapp_share%26utm_medium%3Dresult</string>
     <string name="about_language_english" translatable="false">English</string>
     <string name="about_language_french" translatable="false">Français</string>
     <string name="about_language_italian" translatable="false">Italiano</string>

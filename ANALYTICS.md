@@ -102,6 +102,24 @@ The `flow` parameter is one of: `single` (free recording), `range_test` (the gui
 - `duration_seconds`, `score`, `max_score`, `sample_count` are logged as longs.
 - All events are also mirrored to Logcat (tag `AppAnalytics`) on debug builds via `AppLogger`.
 
+## Install attribution
+
+Firebase records where each install came from on `first_open` (`traffic_source.source` /
+`medium` in the BigQuery export). Diapason runs no ads, so Play Console's "Ads and referrals" is
+all outside links, and most of it arrives in Firebase as `(direct)`: a plain Play link with no
+tag, from a messenger, a browser or another app.
+
+| `traffic_source.source` / `medium` | What it is |
+|---|---|
+| `google-play` / `organic` | Inside the Play Store: Explore and search |
+| `google` / `organic` | Google web search results linking to the store listing |
+| `app_share` / `result` | The link in a shared result (`share_app_link` in `strings_non_translatable.xml`, from 2.7.4) |
+| `(direct)` / `(none)` | Any untagged link |
+
+Shared results carried an untagged link until 2.7.3, so installs they brought counted as
+`(direct)`. To count installs from shares: `first_open` events with `traffic_source.source = 'app_share'`.
+Any new outside link (a website, a post) should carry its own `referrer=utm_source%3D…` tag the same way.
+
 ## Key metric: success per sitting
 
 Measure recording success **per sitting, not per attempt**. A singer who presses Cancel test

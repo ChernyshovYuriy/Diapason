@@ -16,8 +16,8 @@ android {
         applicationId = "com.yuriy.diapason"
         minSdk = 24
         targetSdk = 37
-        versionCode = 26
-        versionName = "2.7.3"
+        versionCode = 27
+        versionName = "2.7.4"
     }
 
     buildFeatures {

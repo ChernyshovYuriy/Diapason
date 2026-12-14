@@ -1,6 +1,7 @@
 package com.yuriy.diapason.ui.screens.analyze
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -106,6 +109,41 @@ fun RangeTestControls(
             }
         }
     }
+}
+
+/**
+ * Cancel test pressed with enough sung for a result. "Use what I sang" leads: most cancels
+ * are a restart, and a take with enough in it is worth keeping. Tapping outside or Back
+ * means "not yet" — the test goes on.
+ */
+@Composable
+fun RangeTestCancelDialog(
+    onUse: () -> Unit,
+    onDiscard: () -> Unit,
+    onKeepSinging: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onKeepSinging,
+        title = { Text(stringResource(R.string.range_test_cancel_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.range_test_cancel_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = onUse, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.range_test_cancel_use))
+                }
+                OutlinedButton(onClick = onKeepSinging, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.range_test_cancel_keep_singing))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDiscard) { Text(stringResource(R.string.range_test_cancel_discard)) }
+        },
+    )
 }
 
 /** Title and instruction of each [RangeTest.Step]. */

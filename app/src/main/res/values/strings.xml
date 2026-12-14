@@ -27,6 +27,11 @@
     <string name="range_test_btn_next">Next step</string>
     <string name="range_test_btn_finish">Finish</string>
     <string name="range_test_btn_cancel">Cancel test</string>
+    <string name="range_test_cancel_title">End the test here?</string>
+    <string name="range_test_cancel_body">You\'ve already sung enough for a result. Use what you\'ve sung so far, or discard this take and start again.</string>
+    <string name="range_test_cancel_use">Use what I sang</string>
+    <string name="range_test_cancel_discard">Discard this take</string>
+    <string name="range_test_cancel_keep_singing">Keep singing</string>
     <string name="analyze_btn_stop">Stop</string>
     <string name="analyze_btn_try_again">Try Again</string>
     <string name="analyze_unknown">Unknown</string>

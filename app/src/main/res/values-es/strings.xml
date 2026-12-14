@@ -27,6 +27,11 @@
     <string name="range_test_btn_next">Siguiente paso</string>
     <string name="range_test_btn_finish">Terminar</string>
     <string name="range_test_btn_cancel">Cancelar la prueba</string>
+    <string name="range_test_cancel_title">¿Terminar la prueba aquí?</string>
+    <string name="range_test_cancel_body">Ya has cantado lo suficiente para obtener un resultado. Usa lo que has cantado hasta ahora, o descarta esta grabación y vuelve a empezar.</string>
+    <string name="range_test_cancel_use">Usar lo que canté</string>
+    <string name="range_test_cancel_discard">Descartar esta grabación</string>
+    <string name="range_test_cancel_keep_singing">Seguir cantando</string>
     <string name="analyze_btn_stop">Detener</string>
     <string name="analyze_btn_try_again">Intentar de nuevo</string>
     <string name="analyze_unknown">Desconocido</string>

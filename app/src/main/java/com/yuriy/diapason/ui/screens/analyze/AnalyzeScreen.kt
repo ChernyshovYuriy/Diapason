@@ -161,6 +161,14 @@ fun AnalyzeScreen(
         )
     }
 
+    if ((uiState as? AnalyzeUiState.Recording)?.cancelPrompted == true) {
+        RangeTestCancelDialog(
+            onUse = { viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.Use) },
+            onDiscard = { viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.Discard) },
+            onKeepSinging = { viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.KeepSinging) },
+        )
+    }
+
     if (showVoiceDialog) {
         VoiceGroupDialog(
             onSelect = { choice ->

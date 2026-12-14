@@ -73,6 +73,12 @@ sealed interface AnalyzeUiState {
         val canAdvance: Boolean = false,
         /** Nothing heard yet ([RecordingGate.showNoPitchHint]): "sing louder or move closer". */
         val noPitchHint: Boolean = false,
+        /**
+         * Cancel test was pressed with enough sung for a result: "Use what I sang / Discard /
+         * Keep singing" is showing ([AnalyzeViewModel.resolveCancelPrompt]). Recording goes on
+         * meanwhile, and the test still finishes by itself at its end.
+         */
+        val cancelPrompted: Boolean = false,
     ) : AnalyzeUiState
 
     /**
@@ -211,7 +217,8 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
     /**
      * The guided range test: four timed exercises ([RangeTest]), advanced by a ticker and
      * finished automatically at the end. There is no Stop: [nextRangeTestStep] moves on and
-     * [cancelRangeTest] throws the take away, so nobody ends a test by accident.
+     * [cancelRangeTest] throws the take away (asking first once it could be used), so nobody
+     * ends a test by accident.
      */
     fun startRangeTest() {
         if (!beginRecording(AppAnalytics.Flow.RangeTest)) return
@@ -253,9 +260,42 @@ class AnalyzeViewModel(application: Application) : AndroidViewModel(application)
         onRangeTestTick(elapsedSeconds)
     }
 
-    /** Ends the range test without a result; nothing is saved. */
+    /**
+     * Cancel test. Below [RecordingGate.MIN_SAMPLES] there is nothing to keep, so the take is
+     * thrown away at once. With enough sung it asks first ([AnalyzeUiState.Recording.cancelPrompted]):
+     * on 2.7.3, 35 % of cancelled tests already had enough for a result — most of those in the
+     * slides — and nearly all were followed by another attempt, so Cancel mostly meant "start
+     * over", not "this take is worthless".
+     */
     fun cancelRangeTest() {
-        if (rangeTestRun != null && abandonIfRecording(cancelled = true)) _uiState.value = AnalyzeUiState.Idle
+        if (rangeTestRun == null) return
+        val recording = uiState.value as? AnalyzeUiState.Recording
+        if (analyzer.isRunning && recording != null && RecordingGate.isEnough(recording.sampleCount)) {
+            _uiState.value = recording.copy(cancelPrompted = true)
+            return
+        }
+        discardRangeTest()
+    }
+
+    /** The singer's answer to the cancel prompt; ignored when it isn't showing. */
+    fun resolveCancelPrompt(choice: AppAnalytics.CancelChoice, elapsedSeconds: Float = analyzer.elapsedSeconds) {
+        val run = rangeTestRun ?: return
+        val recording = uiState.value as? AnalyzeUiState.Recording ?: return
+        if (!recording.cancelPrompted || !analyzer.isRunning) return
+        AppAnalytics.rangeTestCancelChoice(currentFlow, run.stepAt(elapsedSeconds), recording.sampleCount, choice)
+        when (choice) {
+            AppAnalytics.CancelChoice.Use -> {
+                run.endEarly(elapsedSeconds)
+                finishRecording()
+            }
+            AppAnalytics.CancelChoice.Discard -> discardRangeTest()
+            AppAnalytics.CancelChoice.KeepSinging -> _uiState.value = recording.copy(cancelPrompted = false)
+        }
+    }
+
+    /** Ends the range test without a result; nothing is saved. */
+    private fun discardRangeTest() {
+        if (abandonIfRecording(cancelled = true)) _uiState.value = AnalyzeUiState.Idle
     }
 
     /** Starts a session of [flow]; false (already reported) when it didn't start. */

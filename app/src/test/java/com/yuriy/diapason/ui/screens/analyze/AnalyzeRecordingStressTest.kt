@@ -243,7 +243,11 @@ class AnalyzeRecordingStressTest {
                         3, 4 -> { simSeconds += rnd.nextFloat() * 6f; viewModel.onRangeTestTick(simSeconds) }
                         5, 6 -> viewModel.nextRangeTestStep(simSeconds)
                         7 -> viewModel.onNoPitchHintTick(simSeconds + rnd.nextFloat() * 5f)
-                        8 -> viewModel.cancelRangeTest()
+                        8 -> if ((state as? AnalyzeUiState.Recording)?.cancelPrompted == true) {
+                            viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.entries.random(rnd))
+                        } else {
+                            viewModel.cancelRangeTest()
+                        }
                         9 -> viewModel.stopRecording()
                         10 -> viewModel.onScreenStopped(AppAnalytics.LeftTo.entries.random(rnd))
                         11 -> if (state is AnalyzeUiState.ConfirmVoiceGroup) {

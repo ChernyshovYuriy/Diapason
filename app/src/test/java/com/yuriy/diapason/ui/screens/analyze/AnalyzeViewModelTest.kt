@@ -492,6 +492,93 @@ class AnalyzeViewModelTest {
     }
 
     @Test
+    fun `cancel below the gate discards at once without asking`() {
+        viewModel.startRangeTest()
+        forceUiState(recordingState().copy(sampleCount = RecordingGate.MIN_SAMPLES - 1))
+
+        viewModel.cancelRangeTest()
+
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
+    }
+
+    /** In the slides with enough sung, Cancel pressed: the prompt is up. */
+    private fun cancelWithEnoughSung() {
+        viewModel.startRangeTest()
+        viewModel.onRangeTestTick(RangeTest.stepEndSeconds(RangeTest.Step.Song) + 2f)
+        forceUiState(recordingState().copy(sampleCount = RecordingGate.MIN_SAMPLES))
+        viewModel.cancelRangeTest()
+    }
+
+    @Test
+    fun `cancel with enough sung asks first and keeps recording`() {
+        cancelWithEnoughSung()
+
+        assertTrue(recordingState().cancelPrompted)
+        assertEquals(RangeTest.Step.SlideUp, recordingState().rangeTestStep)
+    }
+
+    @Test
+    fun `use what I sang finishes the take`() {
+        cancelWithEnoughSung()
+
+        viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.Use)
+
+        // The real analyzer heard nothing, so it ends insufficient — but it was finished, not dropped.
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.InsufficientData)
+    }
+
+    @Test
+    fun `discard from the prompt returns to Idle without a result`() {
+        cancelWithEnoughSung()
+
+        viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.Discard)
+
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.Idle)
+        assertNull(viewModel.lastResult)
+    }
+
+    @Test
+    fun `keep singing closes the prompt and the test goes on`() {
+        cancelWithEnoughSung()
+
+        viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.KeepSinging)
+
+        assertFalse(recordingState().cancelPrompted)
+        viewModel.onRangeTestTick(RangeTest.stepEndSeconds(RangeTest.Step.Song) + 4f)
+        assertEquals(RangeTest.Step.SlideUp, recordingState().rangeTestStep)
+    }
+
+    @Test
+    fun `ticks and new pitches keep the prompt up`() {
+        cancelWithEnoughSung()
+
+        viewModel.onRangeTestTick(RangeTest.stepEndSeconds(RangeTest.Step.Song) + 3f)
+        analyzerPitchCallback().invoke(220f, "A3")
+
+        assertTrue(recordingState().cancelPrompted)
+    }
+
+    @Test
+    fun `the test ending on its own while the prompt is up still gives the take`() {
+        cancelWithEnoughSung()
+
+        viewModel.onRangeTestTick(RangeTest.TOTAL_SECONDS.toFloat())
+
+        assertTrue(viewModel.uiState.value is AnalyzeUiState.InsufficientData)
+    }
+
+    @Test
+    fun `an answer with no cancel prompt showing is ignored`() {
+        viewModel.startRangeTest()
+
+        viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.Discard)
+        viewModel.resolveCancelPrompt(AppAnalytics.CancelChoice.Use)
+
+        assertFalse(recordingState().cancelPrompted)
+        assertEquals(RangeTest.Step.ComfortableNote, recordingState().rangeTestStep)
+    }
+
+    @Test
     fun `next step and cancel do nothing in a free recording`() {
         viewModel.startRecording()
 

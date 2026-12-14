@@ -27,6 +27,11 @@
     <string name="range_test_btn_next">مرحله بعد</string>
     <string name="range_test_btn_finish">پایان</string>
     <string name="range_test_btn_cancel">لغو آزمون</string>
+    <string name="range_test_cancel_title">آزمون همین‌جا تمام شود؟</string>
+    <string name="range_test_cancel_body">به اندازهٔ کافی برای گرفتن نتیجه خوانده‌اید. از آنچه تا اینجا خوانده‌اید استفاده کنید، یا این ضبط را حذف کنید و از نو شروع کنید.</string>
+    <string name="range_test_cancel_use">از آنچه خواندم استفاده کن</string>
+    <string name="range_test_cancel_discard">حذف این ضبط</string>
+    <string name="range_test_cancel_keep_singing">به خواندن ادامه بده</string>
     <string name="analyze_btn_stop">توقف</string>
     <string name="analyze_btn_try_again">تلاش دوباره</string>
     <string name="analyze_unknown">نامشخص</string>

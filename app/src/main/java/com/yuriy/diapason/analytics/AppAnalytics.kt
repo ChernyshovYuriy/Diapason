@@ -234,6 +234,29 @@ object AppAnalytics {
         }
     }
 
+    /** The singer's answer when Cancel test was pressed with enough sung for a result. */
+    enum class CancelChoice(val value: String) {
+        /** Finished the take with what was sung; `analysis_completed` follows. */
+        Use("use"),
+        /** Threw the take away; `analysis_abandoned` with `cancelled` = 1 follows. */
+        Discard("discard"),
+        /** Closed the prompt and went on with the test. */
+        KeepSinging("keep_singing"),
+    }
+
+    /**
+     * Cancel test was pressed past the sample gate, so the singer was asked whether to use
+     * the take (`range_test_cancel_choice`). Below the gate Cancel discards without asking.
+     */
+    fun rangeTestCancelChoice(flow: Flow, step: RangeTest.Step, sampleCount: Int, choice: CancelChoice) {
+        logEvent(EVENT_RANGE_TEST_CANCEL_CHOICE) {
+            str(PARAM_FLOW, flow.value)
+            str(PARAM_STEP, stepValue(step))
+            long(PARAM_SAMPLE_COUNT, sampleCount.toLong())
+            str(PARAM_ACTION, choice.value)
+        }
+    }
+
     private fun stepValue(step: RangeTest.Step): String = when (step) {
         RangeTest.Step.ComfortableNote -> "note"
         RangeTest.Step.Song -> "song"
@@ -449,6 +472,7 @@ object AppAnalytics {
     private const val EVENT_ANALYSIS_INSUFFICIENT = "analysis_insufficient"
     private const val EVENT_ANALYSIS_ABANDONED = "analysis_abandoned"
     private const val EVENT_RANGE_TEST_NEXT_STEP = "range_test_next_step"
+    private const val EVENT_RANGE_TEST_CANCEL_CHOICE = "range_test_cancel_choice"
     private const val EVENT_SILENCE_PROMPT_SHOWN = "silence_prompt_shown"
     private const val EVENT_ANALYSIS_STOP_TOO_EARLY = "analysis_stop_too_early"
     private const val EVENT_ANALYSIS_MIC_ERROR = "analysis_mic_error"
